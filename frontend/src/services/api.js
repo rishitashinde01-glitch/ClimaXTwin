@@ -1,7 +1,7 @@
 import axios from 'axios';
 
-// Default production backend URL placeholder (can be overriden via VITE_API_BASE_URL or local storage)
-export const DEFAULT_PRODUCTION_API_URL = 'https://climaxtwin-api.onrender.com/api';
+// Default production backend URL (can be overriden via VITE_API_BASE_URL or local storage)
+export const DEFAULT_PRODUCTION_API_URL = 'https://climaxtwin-backend-8w3v.onrender.com/api';
 
 export const getInitialBaseUrl = () => {
   const customUrl = localStorage.getItem('climatetwin_api_url');

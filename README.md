@@ -143,7 +143,7 @@ SENSOR_MODE=simulation
 
 ### Frontend `.env.production` Template
 ```env
-VITE_API_BASE_URL=https://climaxtwin-api.onrender.com/api
+VITE_API_BASE_URL=https://climaxtwin-backend-8w3v.onrender.com/api
 VITE_SENSOR_POLL_INTERVAL=5000
 ```
 
