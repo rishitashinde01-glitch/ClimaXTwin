@@ -8,3 +8,4 @@ from app.models.prediction import Prediction, Anomaly  # noqa
 from app.models.alert import Alert, Notification  # noqa
 from app.models.verification import VerificationRecord  # noqa
 from app.models.chatbot import ChatMessage  # noqa
+from app.models.nasa import NasaObservation  # noqa

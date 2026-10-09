@@ -1,20 +1,20 @@
 /**
  * Astronaut.jsx — ClimaXTwin
- * 3D Low-Poly Floating Astronauts moving & tumbling across space.
+ * 3D Low-Poly Floating Astronaut moving & tumbling across space.
  */
 
 import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Box, Sphere, Cylinder } from '@react-three/drei';
 
-function SingleAstronaut({ position, scale = 0.5, speed = 1.0, floatOffset = 0 }) {
+function SingleAstronaut({ position, scale = 0.6, speed = 1.0, floatOffset = 0 }) {
   const ref = useRef();
 
   useFrame(({ clock }) => {
     if (ref.current) {
       const t = clock.getElapsedTime() * speed + floatOffset;
-      ref.current.position.y = position[1] + Math.sin(t * 0.9) * 0.35;
-      ref.current.position.x = position[0] + Math.cos(t * 0.4) * 0.2;
+      ref.current.position.y = position[1] + Math.sin(t * 0.9) * 0.25;
+      ref.current.position.x = position[0] + Math.cos(t * 0.4) * 0.15;
       ref.current.rotation.x = Math.sin(t * 0.5) * 0.25;
       ref.current.rotation.y = t * 0.3;
       ref.current.rotation.z = Math.cos(t * 0.4) * 0.2;
@@ -35,7 +35,7 @@ function SingleAstronaut({ position, scale = 0.5, speed = 1.0, floatOffset = 0 }
           roughness={0.1}
           metalness={0.95}
           emissive="#fbbf24"
-          emissiveIntensity={0.5}
+          emissiveIntensity={0.6}
         />
       </Sphere>
 
@@ -106,11 +106,10 @@ function SingleAstronaut({ position, scale = 0.5, speed = 1.0, floatOffset = 0 }
 export const Astronaut = ({ isPerformanceMode }) => {
   return (
     <group>
-      {/* Astronaut 1 (Lower Right) */}
-      <SingleAstronaut position={[3.2, -1.8, 1.2]} scale={0.52} speed={1.0} floatOffset={0} />
-
-      {/* Astronaut 2 (Top Left) */}
-      <SingleAstronaut position={[-3.2, 1.8, 1.0]} scale={0.42} speed={0.8} floatOffset={2.5} />
+      {/* 3D Floating Astronaut on right side of screen */}
+      <SingleAstronaut position={[3.1, -0.2, 1.2]} scale={0.6} speed={1.0} floatOffset={0} />
     </group>
   );
 };
+
+export default Astronaut;

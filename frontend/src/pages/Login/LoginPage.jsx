@@ -21,17 +21,41 @@ const LoginPage = () => {
   const [configSaved, setConfigSaved] = useState(false);
 
   const saveApiUrl = () => {
-    localStorage.setItem('climatetwin_api_url', apiUrl.trim());
+    if (apiUrl.trim()) {
+      localStorage.setItem('climatetwin_api_url', apiUrl.trim());
+    } else {
+      localStorage.removeItem('climatetwin_api_url');
+      setApiUrl(DEFAULT_PRODUCTION_API_URL);
+    }
+    setConfigSaved(true);
+    setTimeout(() => setConfigSaved(false), 2000);
+  };
+
+  const resetApiUrl = () => {
+    localStorage.removeItem('climatetwin_api_url');
+    setApiUrl(DEFAULT_PRODUCTION_API_URL);
     setConfigSaved(true);
     setTimeout(() => setConfigSaved(false), 2000);
   };
 
   const handleLogin = async (e) => {
     e.preventDefault();
-    setLoading(true);
     setError(null);
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      setError('Please enter your email address.');
+      return;
+    }
+
+    if (!password) {
+      setError('Please enter your password.');
+      return;
+    }
+
+    setLoading(true);
     try {
-      await authService.login(email, password);
+      await authService.login(trimmedEmail, password);
       if (refreshAuth) await refreshAuth();
       navigate('/dashboard');
     } catch (err) {
@@ -62,7 +86,7 @@ const LoginPage = () => {
           <input
             id="email"
             type="email"
-            placeholder="Email"
+            placeholder="Email Address"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="w-full bg-slate-950/80 border border-slate-700 rounded-xl px-4 py-3 text-slate-100 focus:outline-none focus:border-cyan-400 font-mono text-sm"
@@ -81,7 +105,7 @@ const LoginPage = () => {
             id="login-submit"
             type="submit"
             disabled={loading}
-            className="w-full bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-bold py-3 rounded-xl transition-all shadow-[0_0_15px_rgba(6,182,212,0.3)] disabled:opacity-50"
+            className="w-full bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-bold py-3 rounded-xl transition-all shadow-[0_0_15px_rgba(6,182,212,0.3)] disabled:opacity-50 cursor-pointer"
           >
             {loading ? 'Authenticating...' : 'Sign In'}
           </button>
@@ -94,8 +118,9 @@ const LoginPage = () => {
         {/* Server Endpoint Config Toggle */}
         <div className="mt-6 pt-4 border-t border-slate-800 text-center">
           <button
+            type="button"
             onClick={() => setShowConfig(!showConfig)}
-            className="text-[11px] font-mono text-slate-400 hover:text-cyan-400 flex items-center justify-center gap-1.5 mx-auto transition-colors"
+            className="text-[11px] font-mono text-slate-400 hover:text-cyan-400 flex items-center justify-center gap-1.5 mx-auto transition-colors cursor-pointer"
           >
             <span>⚙️</span> {showConfig ? 'Hide Server Config' : 'Mobile Server Connection URL'}
           </button>
@@ -112,10 +137,14 @@ const LoginPage = () => {
                 placeholder={DEFAULT_PRODUCTION_API_URL}
                 className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-cyan-300 font-mono text-xs focus:border-cyan-400 outline-none"
               />
-              <div className="flex items-center justify-between pt-1">
-                <span className="text-[9px] text-slate-500 font-mono">
-                  {configSaved ? '✓ Saved!' : 'Developer override (Leave blank for production default)'}
-                </span>
+              <div className="flex items-center justify-between pt-1 gap-2">
+                <button
+                  type="button"
+                  onClick={resetApiUrl}
+                  className="px-2.5 py-1 bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-600 rounded-lg text-xs font-mono"
+                >
+                  Reset Default
+                </button>
                 <button
                   type="button"
                   onClick={saveApiUrl}
@@ -124,7 +153,11 @@ const LoginPage = () => {
                   Save URL
                 </button>
               </div>
-
+              {configSaved && (
+                <span className="text-[9px] text-emerald-400 font-mono block text-right">
+                  ✓ Configuration saved!
+                </span>
+              )}
             </div>
           )}
         </div>

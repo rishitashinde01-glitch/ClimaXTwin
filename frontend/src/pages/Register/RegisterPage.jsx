@@ -10,10 +10,11 @@ const RegisterPage = () => {
   const { refreshAuth } = useAuthContext();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
-  
+
   // Backend URL Config state (Optional Developer override)
   const [showConfig, setShowConfig] = useState(false);
   const [apiUrl, setApiUrl] = useState(
@@ -22,22 +23,59 @@ const RegisterPage = () => {
   const [configSaved, setConfigSaved] = useState(false);
 
   const saveApiUrl = () => {
-    localStorage.setItem('climatetwin_api_url', apiUrl.trim());
+    if (apiUrl.trim()) {
+      localStorage.setItem('climatetwin_api_url', apiUrl.trim());
+    } else {
+      localStorage.removeItem('climatetwin_api_url');
+      setApiUrl(DEFAULT_PRODUCTION_API_URL);
+    }
+    setConfigSaved(true);
+    setTimeout(() => setConfigSaved(false), 2000);
+  };
+
+  const resetApiUrl = () => {
+    localStorage.removeItem('climatetwin_api_url');
+    setApiUrl(DEFAULT_PRODUCTION_API_URL);
     setConfigSaved(true);
     setTimeout(() => setConfigSaved(false), 2000);
   };
 
   const handleRegister = async (e) => {
     e.preventDefault();
-    setLoading(true);
     setError(null);
+
+    const trimmedEmail = email.trim();
+    const trimmedFullName = fullName.trim();
+
+    if (!trimmedFullName) {
+      setError('Please enter your full name.');
+      return;
+    }
+
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+
+    if (!password || password.length < 6) {
+      setError('Password must be at least 6 characters long.');
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError('Passwords do not match. Please re-enter your password.');
+      return;
+    }
+
+    setLoading(true);
     try {
-      await authService.register(email, password, fullName);
+      await authService.register(trimmedEmail, password, trimmedFullName);
       if (refreshAuth) await refreshAuth();
       navigate('/dashboard');
     } catch (err) {
       const msg = err?.userFriendlyMessage || err?.response?.data?.detail || err?.message || 'Registration failed. Unable to reach ClimaXTwin server.';
       setError(msg);
+      // Non-password fields (fullName and email) are preserved
     } finally {
       setLoading(false);
     }
@@ -67,11 +105,12 @@ const RegisterPage = () => {
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             className="w-full bg-slate-950/80 border border-slate-700 rounded-xl px-4 py-3 text-slate-100 focus:outline-none focus:border-emerald-400 font-mono text-sm"
+            required
           />
           <input
             id="reg-email"
             type="email"
-            placeholder="Email"
+            placeholder="Email Address"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="w-full bg-slate-950/80 border border-slate-700 rounded-xl px-4 py-3 text-slate-100 focus:outline-none focus:border-emerald-400 font-mono text-sm"
@@ -80,9 +119,18 @@ const RegisterPage = () => {
           <input
             id="reg-password"
             type="password"
-            placeholder="Password"
+            placeholder="Password (min 6 characters)"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            className="w-full bg-slate-950/80 border border-slate-700 rounded-xl px-4 py-3 text-slate-100 focus:outline-none focus:border-emerald-400 font-mono text-sm"
+            required
+          />
+          <input
+            id="reg-confirm-password"
+            type="password"
+            placeholder="Confirm Password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
             className="w-full bg-slate-950/80 border border-slate-700 rounded-xl px-4 py-3 text-slate-100 focus:outline-none focus:border-emerald-400 font-mono text-sm"
             required
           />
@@ -90,7 +138,7 @@ const RegisterPage = () => {
             id="register-submit"
             type="submit"
             disabled={loading}
-            className="w-full bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-bold py-3 rounded-xl transition-all shadow-[0_0_15px_rgba(16,185,129,0.3)] disabled:opacity-50"
+            className="w-full bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-bold py-3 rounded-xl transition-all shadow-[0_0_15px_rgba(16,185,129,0.3)] disabled:opacity-50 cursor-pointer"
           >
             {loading ? 'Creating Account...' : 'Create Account'}
           </button>
@@ -103,8 +151,9 @@ const RegisterPage = () => {
         {/* Server Endpoint Config Toggle */}
         <div className="mt-6 pt-4 border-t border-slate-800 text-center">
           <button
+            type="button"
             onClick={() => setShowConfig(!showConfig)}
-            className="text-[11px] font-mono text-slate-400 hover:text-cyan-400 flex items-center justify-center gap-1.5 mx-auto transition-colors"
+            className="text-[11px] font-mono text-slate-400 hover:text-cyan-400 flex items-center justify-center gap-1.5 mx-auto transition-colors cursor-pointer"
           >
             <span>⚙️</span> {showConfig ? 'Hide Server Config' : 'Mobile Server Connection URL'}
           </button>
@@ -121,10 +170,14 @@ const RegisterPage = () => {
                 placeholder={DEFAULT_PRODUCTION_API_URL}
                 className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-cyan-300 font-mono text-xs focus:border-cyan-400 outline-none"
               />
-              <div className="flex items-center justify-between pt-1">
-                <span className="text-[9px] text-slate-500 font-mono">
-                  {configSaved ? '✓ Saved!' : 'Developer override (Leave blank for production default)'}
-                </span>
+              <div className="flex items-center justify-between pt-1 gap-2">
+                <button
+                  type="button"
+                  onClick={resetApiUrl}
+                  className="px-2.5 py-1 bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-600 rounded-lg text-xs font-mono"
+                >
+                  Reset Default
+                </button>
                 <button
                   type="button"
                   onClick={saveApiUrl}
@@ -133,7 +186,11 @@ const RegisterPage = () => {
                   Save URL
                 </button>
               </div>
-
+              {configSaved && (
+                <span className="text-[9px] text-emerald-400 font-mono block text-right">
+                  ✓ Configuration saved!
+                </span>
+              )}
             </div>
           )}
         </div>

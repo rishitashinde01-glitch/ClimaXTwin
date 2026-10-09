@@ -10,7 +10,7 @@ import { Sphere } from '@react-three/drei';
 import * as THREE from 'three';
 import { createEarthTexture } from './textures';
 
-export const EarthGlobe = ({ isPerformanceMode, position = [1.6, 0.1, -0.3], radius = 2.8 }) => {
+export const EarthGlobe = ({ isPerformanceMode, position = [0, 0.1, -0.8], radius = 3.1 }) => {
   const earthRef = useRef();
   const atmosphereRef = useRef();
   const cloudRef = useRef();
@@ -20,14 +20,14 @@ export const EarthGlobe = ({ isPerformanceMode, position = [1.6, 0.1, -0.3], rad
   useFrame(({ clock }) => {
     const elapsed = clock.getElapsedTime();
     if (earthRef.current) {
-      earthRef.current.rotation.y = elapsed * 0.15;
+      earthRef.current.rotation.y = elapsed * 0.12;
     }
     if (cloudRef.current) {
-      cloudRef.current.rotation.y = elapsed * 0.22;
-      cloudRef.current.rotation.x = Math.sin(elapsed * 0.1) * 0.08;
+      cloudRef.current.rotation.y = elapsed * 0.18;
+      cloudRef.current.rotation.x = Math.sin(elapsed * 0.08) * 0.05;
     }
     if (atmosphereRef.current) {
-      atmosphereRef.current.rotation.y = -elapsed * 0.1;
+      atmosphereRef.current.rotation.y = -elapsed * 0.08;
     }
   });
 
@@ -38,10 +38,10 @@ export const EarthGlobe = ({ isPerformanceMode, position = [1.6, 0.1, -0.3], rad
         <Sphere args={[radius, 64, 64]}>
           <meshStandardMaterial
             map={earthTexture || undefined}
-            color={earthTexture ? undefined : "#0284c7"}
-            roughness={0.4}
-            metalness={0.3}
-            emissive="#064e3b"
+            color="#0284c7"
+            roughness={0.3}
+            metalness={0.2}
+            emissive="#0369a1"
             emissiveIntensity={0.6}
             wireframe={isPerformanceMode}
           />
@@ -53,19 +53,19 @@ export const EarthGlobe = ({ isPerformanceMode, position = [1.6, 0.1, -0.3], rad
             color="#00f0ff"
             wireframe
             transparent
-            opacity={0.3}
+            opacity={0.35}
           />
         </Sphere>
       </group>
 
-      {/* Cloud & Atmosphere Layer */}
+      {/* Cloud Layer */}
       {!isPerformanceMode && (
         <group ref={cloudRef}>
-          <Sphere args={[radius + 0.06, 48, 48]}>
+          <Sphere args={[radius + 0.08, 48, 48]}>
             <meshStandardMaterial
               color="#38bdf8"
               transparent
-              opacity={0.25}
+              opacity={0.3}
               roughness={0.8}
             />
           </Sphere>
@@ -75,11 +75,11 @@ export const EarthGlobe = ({ isPerformanceMode, position = [1.6, 0.1, -0.3], rad
       {/* Cyan Atmospheric Rim Glow Sphere */}
       {!isPerformanceMode && (
         <group ref={atmosphereRef}>
-          <Sphere args={[radius + 0.18, 48, 48]}>
+          <Sphere args={[radius + 0.22, 48, 48]}>
             <meshBasicMaterial
               color="#00f0ff"
               transparent
-              opacity={0.25}
+              opacity={0.35}
               wireframe
               blending={THREE.AdditiveBlending}
             />
@@ -89,3 +89,5 @@ export const EarthGlobe = ({ isPerformanceMode, position = [1.6, 0.1, -0.3], rad
     </group>
   );
 };
+
+export default EarthGlobe;

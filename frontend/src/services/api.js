@@ -5,8 +5,17 @@ export const DEFAULT_PRODUCTION_API_URL = 'https://climaxtwin-backend-8w3v.onren
 
 export const getInitialBaseUrl = () => {
   const customUrl = localStorage.getItem('climatetwin_api_url');
-  if (customUrl && customUrl.trim()) return customUrl.trim();
-  if (window.CLIMAXTWIN_BACKEND_URL) return window.CLIMAXTWIN_BACKEND_URL;
+  if (customUrl && customUrl.trim()) {
+    const trimmed = customUrl.trim();
+    // Validate stored custom URL format
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+  }
+
+  if (typeof window !== 'undefined' && window.CLIMAXTWIN_BACKEND_URL) {
+    return window.CLIMAXTWIN_BACKEND_URL;
+  }
 
   if (import.meta.env.VITE_API_BASE_URL) {
     return import.meta.env.VITE_API_BASE_URL;
@@ -29,7 +38,7 @@ export const getInitialBaseUrl = () => {
 
 const api = axios.create({
   baseURL: getInitialBaseUrl(),
-  timeout: 15000, // 15 second request timeout
+  timeout: 45000, // 45 second request timeout for Render backend cold-start wake-up tolerance
   headers: {
     'Content-Type': 'application/json',
   },
@@ -55,26 +64,34 @@ api.interceptors.response.use(
     const config = error.config || {};
     config._retryCount = config._retryCount || 0;
 
-    // Retry safe GET requests up to 2 times on network failures or 503 service unavailable
-    const isNetworkError = !error.response || error.code === 'ERR_NETWORK' || error.code === 'ECONNABORTED';
+    const isTimeout = error.code === 'ECONNABORTED';
+    const isNetworkError = !error.response || error.code === 'ERR_NETWORK';
     const isServerError = error.response && (error.response.status === 502 || error.response.status === 503 || error.response.status === 504);
 
-    if ((isNetworkError || isServerError) && config.method === 'get' && config._retryCount < 2) {
+    // Retry safe GET requests up to 2 times on network failures or 503 service unavailable
+    if ((isNetworkError || isServerError || isTimeout) && config.method === 'get' && config._retryCount < 2) {
       config._retryCount += 1;
-      const delay = config._retryCount * 1000;
+      const delay = config._retryCount * 1500;
       await new Promise((resolve) => setTimeout(resolve, delay));
       return api(config);
     }
 
-    // Format error message for human presentation
-    if (isNetworkError) {
-      error.userFriendlyMessage = "Unable to connect to ClimaXTwin server. Please check your internet connection.";
+    // Format error message for human presentation without masking server responses
+    if (isTimeout) {
+      error.userFriendlyMessage = "ClimaXTwin server is waking up or taking longer to respond. Please try again in a moment.";
+    } else if (isNetworkError) {
+      error.userFriendlyMessage = "Unable to connect to ClimaXTwin server. Please check your internet connection or server connection settings.";
     } else if (isServerError) {
       error.userFriendlyMessage = "ClimaXTwin server is temporarily unavailable. Please try again in a moment.";
     } else if (error.response?.data?.detail) {
-      error.userFriendlyMessage = typeof error.response.data.detail === 'string'
-        ? error.response.data.detail
-        : JSON.stringify(error.response.data.detail);
+      const detail = error.response.data.detail;
+      if (typeof detail === 'string') {
+        error.userFriendlyMessage = detail;
+      } else if (Array.isArray(detail)) {
+        error.userFriendlyMessage = detail.map(d => d.msg || d.detail).join('; ');
+      } else {
+        error.userFriendlyMessage = JSON.stringify(detail);
+      }
     } else {
       error.userFriendlyMessage = error.message || "An unexpected network error occurred.";
     }
@@ -84,4 +101,3 @@ api.interceptors.response.use(
 );
 
 export default api;
-

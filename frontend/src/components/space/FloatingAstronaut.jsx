@@ -1,0 +1,111 @@
+/**
+ * FloatingAstronaut.jsx — ClimaXTwin Space Command Center
+ * 3D astronaut floating in space with realistic body, gold visor, jetpack, and floating motion.
+ */
+
+import React, { useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { Sphere, Box, Cylinder } from '@react-three/drei';
+
+export const FloatingAstronaut = ({
+  position = [3.2, -1.8, 1.2],
+  scale = 0.5,
+  speed = 1.0,
+  floatOffset = 0
+}) => {
+  const astronautRef = useRef();
+
+  useFrame(({ clock }) => {
+    if (astronautRef.current) {
+      const elapsed = clock.getElapsedTime() * speed + floatOffset;
+      astronautRef.current.position.y = position[1] + Math.sin(elapsed * 0.9) * 0.35;
+      astronautRef.current.position.x = position[0] + Math.cos(elapsed * 0.4) * 0.2;
+      astronautRef.current.rotation.x = Math.sin(elapsed * 0.5) * 0.25;
+      astronautRef.current.rotation.y = elapsed * 0.3;
+      astronautRef.current.rotation.z = Math.cos(elapsed * 0.4) * 0.2;
+    }
+  });
+
+  return (
+    <group ref={astronautRef} position={position} scale={[scale, scale, scale]}>
+      {/* Helmet */}
+      <Sphere args={[0.34, 24, 24]} position={[0, 0.55, 0]}>
+        <meshStandardMaterial color="#ffffff" roughness={0.2} metalness={0.8} />
+      </Sphere>
+
+      {/* Gold Visor Shield */}
+      <Sphere args={[0.26, 16, 16]} position={[0, 0.56, 0.15]} scale={[1, 0.7, 0.7]}>
+        <meshStandardMaterial
+          color="#f59e0b"
+          roughness={0.1}
+          metalness={0.95}
+          emissive="#fbbf24"
+          emissiveIntensity={0.5}
+        />
+      </Sphere>
+
+      {/* Torso Suit */}
+      <Box args={[0.52, 0.68, 0.36]} position={[0, 0, 0]}>
+        <meshStandardMaterial color="#f8fafc" roughness={0.4} metalness={0.3} />
+      </Box>
+
+      {/* Chest Mission Control Panel */}
+      <Box args={[0.3, 0.32, 0.12]} position={[0, 0.05, 0.21]}>
+        <meshStandardMaterial color="#0284c7" roughness={0.3} metalness={0.6} />
+      </Box>
+      <Sphere args={[0.035, 8, 8]} position={[-0.09, 0.12, 0.28]}>
+        <meshBasicMaterial color="#10b981" />
+      </Sphere>
+      <Sphere args={[0.035, 8, 8]} position={[0.09, 0.12, 0.28]}>
+        <meshBasicMaterial color="#00f0ff" />
+      </Sphere>
+
+      {/* Life-Support Backpack */}
+      <Box args={[0.55, 0.72, 0.28]} position={[0, 0.05, -0.3]}>
+        <meshStandardMaterial color="#cbd5e1" roughness={0.5} metalness={0.5} />
+      </Box>
+
+      {/* Left Arm */}
+      <group position={[-0.4, 0.1, 0]} rotation={[0, 0, 0.4]}>
+        <Cylinder args={[0.095, 0.085, 0.52, 12]} position={[0, -0.22, 0]}>
+          <meshStandardMaterial color="#f1f5f9" roughness={0.4} />
+        </Cylinder>
+        <Sphere args={[0.095, 12, 12]} position={[0, -0.5, 0]}>
+          <meshStandardMaterial color="#06b6d4" roughness={0.3} />
+        </Sphere>
+      </group>
+
+      {/* Right Arm */}
+      <group position={[0.4, 0.1, 0]} rotation={[0, 0, -0.5]}>
+        <Cylinder args={[0.095, 0.085, 0.52, 12]} position={[0, -0.22, 0]}>
+          <meshStandardMaterial color="#f1f5f9" roughness={0.4} />
+        </Cylinder>
+        <Sphere args={[0.095, 12, 12]} position={[0, -0.5, 0]}>
+          <meshStandardMaterial color="#06b6d4" roughness={0.3} />
+        </Sphere>
+      </group>
+
+      {/* Left Leg */}
+      <group position={[-0.16, -0.48, 0]} rotation={[0.25, 0, 0.12]}>
+        <Cylinder args={[0.105, 0.095, 0.62, 12]} position={[0, -0.32, 0]}>
+          <meshStandardMaterial color="#f1f5f9" roughness={0.4} />
+        </Cylinder>
+        <Box args={[0.14, 0.11, 0.24]} position={[0, -0.65, 0.06]}>
+          <meshStandardMaterial color="#0f172a" roughness={0.6} />
+        </Box>
+      </group>
+
+      {/* Right Leg */}
+      <group position={[0.16, -0.48, 0]} rotation={[-0.15, 0, -0.12]}>
+        <Cylinder args={[0.105, 0.095, 0.62, 12]} position={[0, -0.32, 0]}>
+          <meshStandardMaterial color="#f1f5f9" roughness={0.4} />
+        </Cylinder>
+        <Box args={[0.14, 0.11, 0.24]} position={[0, -0.65, 0.06]}>
+          <meshStandardMaterial color="#0f172a" roughness={0.6} />
+        </Box>
+      </group>
+    </group>
+  );
+};
+
+export default FloatingAstronaut;

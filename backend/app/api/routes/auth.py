@@ -1,7 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, Header, status
 from typing import Optional
+from sqlalchemy.orm import Session
 from app.schemas.user import UserCreate, UserLogin
 from app.services.auth_service import AuthService
+from app.database.session import get_db
+from app.models.user import User
 
 router = APIRouter()
 
@@ -21,7 +24,7 @@ def logout():
     return {"message": "Logged out successfully from session."}
 
 @router.get("/me", response_model=dict)
-def get_current_user_profile(authorization: Optional[str] = Header(None)):
+def get_current_user_profile(authorization: Optional[str] = Header(None), db: Session = Depends(get_db)):
     """Fetch profile of currently authenticated user."""
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(
@@ -30,14 +33,23 @@ def get_current_user_profile(authorization: Optional[str] = Header(None)):
         )
     token = authorization.split("Bearer ")[1]
     payload = AuthService.verify_token(token)
-    if not payload:
+    if not payload or not payload.get("sub"):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired session token."
         )
+
+    user_id = payload.get("sub")
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User account not found or session revoked."
+        )
+
     return {
-        "id": payload.get("sub"),
-        "email": payload.get("email"),
-        "full_name": payload.get("email", "").split("@")[0].capitalize(),
-        "role": payload.get("role", "user")
+        "id": str(user.id),
+        "email": user.email,
+        "full_name": user.full_name or user.email,
+        "role": user.role
     }

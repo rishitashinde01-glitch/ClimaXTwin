@@ -1,95 +1,138 @@
 import httpx
+import asyncio
 import datetime
-import math
+import logging
 from typing import Dict, Any, Optional, List
 from app.core.config import settings
 
+logger = logging.getLogger("climaxtwin.nasa")
+
+# Official parameter definitions and metadata for Community AG
+NASA_AG_PARAMETERS = {
+    "T2M": {"unit": "C", "name": "Temperature at 2 Meters"},
+    "T2M_MAX": {"unit": "C", "name": "Maximum Temperature at 2 Meters"},
+    "T2M_MIN": {"unit": "C", "name": "Minimum Temperature at 2 Meters"},
+    "RH2M": {"unit": "%", "name": "Relative Humidity at 2 Meters"},
+    "PRECTOTCORR": {"unit": "mm/day", "name": "Corrected Total Precipitation"},
+    "WS10M": {"unit": "m/s", "name": "Wind Speed at 10 Meters"}
+}
+
 class NASAPowerClient:
-    """Client interface for NASA POWER Climate API."""
+    """Client interface for fetching official NASA POWER Daily meteorological observations."""
 
     def __init__(self, base_url: Optional[str] = None):
         self.base_url = base_url or settings.NASA_POWER_BASE_URL
 
-    async def get_daily_climate_data(self, lat: float, lon: float, start: str, end: str) -> Dict[str, Any]:
-        """Fetch daily solar/meteorology data parameters from NASA POWER."""
-        start_clean = start.replace("-", "")
-        end_clean = end.replace("-", "")
-        
+    @staticmethod
+    def _clean_sentinel(val: Any) -> Optional[float]:
+        """Convert NASA missing value sentinels (-999.0, -999, <= -900) to None."""
+        if val is None:
+            return None
+        try:
+            f_val = float(val)
+            if f_val <= -900.0:
+                return None
+            return f_val
+        except (ValueError, TypeError):
+            return None
+
+    def validate_inputs(self, lat: float, lon: float, start: str, end: str) -> tuple[str, str]:
+        if not (-90.0 <= lat <= 90.0):
+            raise ValueError("Latitude must be between -90.0 and 90.0 degrees.")
+        if not (-180.0 <= lon <= 180.0):
+            raise ValueError("Longitude must be between -180.0 and 180.0 degrees.")
+
+        start_clean = start.replace("-", "").strip()
+        end_clean = end.replace("-", "").strip()
+
+        try:
+            d_start = datetime.datetime.strptime(start_clean, "%Y%m%d")
+            d_end = datetime.datetime.strptime(end_clean, "%Y%m%d")
+        except ValueError:
+            raise ValueError("Start date and end date must be in YYYYMMDD or YYYY-MM-DD format.")
+
+        if d_start > d_end:
+            raise ValueError("Start date cannot be after end date.")
+
+        if (d_end - d_start).days > 366:
+            raise ValueError("Date range cannot exceed 366 days per request.")
+
+        return start_clean, end_clean
+
+    async def fetch_daily_power_data(
+        self,
+        lat: float,
+        lon: float,
+        start: str,
+        end: str,
+        community: str = "AG"
+    ) -> Dict[str, Any]:
+        """Fetch daily NASA POWER data with bounded retries, input validation, and missing sentinel filtering."""
+        start_clean, end_clean = self.validate_inputs(lat, lon, start, end)
+
+        param_str = ",".join(NASA_AG_PARAMETERS.keys())
         params = {
-            "parameters": "T2M,RH2M,PRECTOTCORR,WS2M,PS,ALLSKY_SFC_SW_DWN",
-            "community": "RE",
-            "longitude": lon,
-            "latitude": lat,
+            "parameters": param_str,
+            "community": community.upper().strip(),
+            "longitude": round(lon, 4),
+            "latitude": round(lat, 4),
             "start": start_clean,
             "end": end_clean,
             "format": "JSON"
         }
-        
-        series: List[Dict[str, Any]] = []
-        source_type = "NASA_POWER_API"
 
-        try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
-                response = await client.get(self.base_url, params=params)
-                if response.status_code == 200:
-                    data = response.json()
-                    parameter_data = data.get("properties", {}).get("parameter", {})
-                    t2m = parameter_data.get("T2M", {})
-                    rh2m = parameter_data.get("RH2M", {})
-                    prec = parameter_data.get("PRECTOTCORR", {})
-                    ws = parameter_data.get("WS2M", {})
-                    ps = parameter_data.get("PS", {})
-                    solar = parameter_data.get("ALLSKY_SFC_SW_DWN", {})
+        retries = 2
+        last_error = None
 
-                    dates = sorted(list(set(t2m.keys()) | set(rh2m.keys())))
-                    for d in dates:
-                        formatted_date = f"{d[:4]}-{d[4:6]}-{d[6:]}" if len(d) == 8 else d
-                        series.append({
-                            "date": formatted_date,
-                            "temperature": round(t2m.get(d, 25.0), 2),
-                            "humidity": round(rh2m.get(d, 60.0), 2),
-                            "precipitation": round(max(0, prec.get(d, 0.0)), 2),
-                            "wind": round(ws.get(d, 4.0), 2),
-                            "pressure": round(ps.get(d, 101.3), 2),
-                            "solar_radiation": round(solar.get(d, 18.0), 2)
-                        })
-                    return {
-                        "status": "success",
-                        "latitude": lat,
-                        "longitude": lon,
-                        "source": source_type,
-                        "series": series,
-                        "raw": data
-                    }
-        except Exception as exc:
-            source_type = "NASA_POWER_SIMULATED"
+        for attempt in range(retries + 1):
+            try:
+                async with httpx.AsyncClient(timeout=15.0) as client:
+                    response = await client.get(self.base_url, params=params)
+                    if response.status_code == 200:
+                        data = response.json()
+                        raw_params = data.get("properties", {}).get("parameter", {})
 
-        # Fallback dataset generator if NASA API is slow/offline or parameters missing
-        try:
-            d_start = datetime.datetime.strptime(start_clean, "%Y%m%d")
-            d_end = datetime.datetime.strptime(end_clean, "%Y%m%d")
-        except Exception:
-            d_start = datetime.datetime.utcnow() - datetime.timedelta(days=7)
-            d_end = datetime.datetime.utcnow()
+                        parsed_observations: List[Dict[str, Any]] = []
+                        retrieval_ts = datetime.datetime.utcnow().isoformat() + "Z"
 
-        days_count = max(1, (d_end - d_start).days + 1)
-        for i in range(days_count):
-            cur_date = (d_start + datetime.timedelta(days=i)).strftime("%Y-%m-%d")
-            base_t = 24.0 + 6.0 * math.sin(i * 0.5) + (lat * 0.1)
-            series.append({
-                "date": cur_date,
-                "temperature": round(base_t, 2),
-                "humidity": round(65.0 - 5.0 * math.cos(i * 0.4), 2),
-                "precipitation": round(max(0.0, 3.5 * math.sin(i * 0.8)), 2),
-                "wind": round(4.5 + math.sin(i), 2),
-                "pressure": round(1012.0 + math.cos(i * 0.3) * 5.0, 2),
-                "solar_radiation": round(18.5 + math.sin(i * 0.6) * 4.0, 2)
-            })
+                        # Extract parameters
+                        for param_key, param_info in NASA_AG_PARAMETERS.items():
+                            param_dict = raw_params.get(param_key, {})
+                            for date_str, raw_val in param_dict.items():
+                                formatted_date = f"{date_str[:4]}-{date_str[4:6]}-{date_str[6:]}" if len(date_str) == 8 else date_str
+                                clean_val = self._clean_sentinel(raw_val)
+                                parsed_observations.append({
+                                    "latitude": round(lat, 4),
+                                    "longitude": round(lon, 4),
+                                    "community": community.upper().strip(),
+                                    "observation_date": formatted_date,
+                                    "parameter": param_key,
+                                    "value": clean_val,
+                                    "unit": param_info["unit"],
+                                    "source": "NASA_POWER_DAILY",
+                                    "retrieval_timestamp": retrieval_ts
+                                })
 
-        return {
-            "status": "success",
-            "latitude": lat,
-            "longitude": lon,
-            "source": source_type,
-            "series": series
-        }
+                        return {
+                            "status": "success",
+                            "latitude": round(lat, 4),
+                            "longitude": round(lon, 4),
+                            "community": community.upper().strip(),
+                            "start_date": start_clean,
+                            "end_date": end_clean,
+                            "parameters": list(NASA_AG_PARAMETERS.keys()),
+                            "observations": parsed_observations,
+                            "raw_payload": data
+                        }
+                    else:
+                        err_msg = f"NASA POWER API returned HTTP {response.status_code}: {response.text[:200]}"
+                        logger.warning(err_msg)
+                        last_error = err_msg
+            except (httpx.RequestError, httpx.TimeoutException) as exc:
+                last_error = f"HTTP request error to NASA POWER API: {type(exc).__name__} - {str(exc)}"
+                logger.warning(f"Attempt {attempt + 1} failed: {last_error}")
+
+            if attempt < retries:
+                await asyncio.sleep((attempt + 1) * 1.5)
+
+        raise RuntimeError(f"Failed to fetch NASA POWER data after retries: {last_error}")

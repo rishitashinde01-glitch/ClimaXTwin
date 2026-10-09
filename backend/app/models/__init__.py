@@ -6,6 +6,7 @@ from app.models.prediction import Prediction, Anomaly
 from app.models.alert import Alert, Notification
 from app.models.verification import VerificationRecord
 from app.models.chatbot import ChatMessage
+from app.models.nasa import NasaObservation
 
 __all__ = [
     "User",
@@ -20,4 +21,5 @@ __all__ = [
     "Notification",
     "VerificationRecord",
     "ChatMessage",
+    "NasaObservation",
 ]
