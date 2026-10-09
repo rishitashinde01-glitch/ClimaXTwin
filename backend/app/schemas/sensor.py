@@ -10,8 +10,8 @@ class SensorReadingCreate(BaseModel):
     """Telemetry payload from ESP32 (real or simulated)."""
     device_code: str
     device_type: Optional[str] = "esp32_node"
-    temperature: Optional[float] = None      # DHT22 - Celsius
-    humidity: Optional[float] = None         # DHT22 - %RH
+    temperature: Optional[float] = None      # DHT11 - Celsius
+    humidity: Optional[float] = None         # DHT11 - %RH
     pressure: Optional[float] = None         # hPa
     pm25: Optional[float] = None             # PMS5003 - µg/m³
     pm10: Optional[float] = None             # PMS5003 - µg/m³

@@ -1,6 +1,6 @@
-#include  dht22_sensor.h
+#include "dht22_sensor.h"
 
-DHT22Sensor::DHT22Sensor() : dht(DHT22_PIN, DHT22) {}
+DHT22Sensor::DHT22Sensor() : dht(DHT_PIN, DHTTYPE) {}
 
 void DHT22Sensor::begin(uint8_t pin) {
     // DHT library expects pin in constructor, but we already set pin via macro

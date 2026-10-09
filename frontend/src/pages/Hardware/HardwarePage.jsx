@@ -1,4 +1,4 @@
-﻿/**
+/**
  * HardwarePage.jsx — ClimaXTwin
  * Displays ESP32 sensor node status, latest readings, and system architecture.
  * Route: /hardware
@@ -12,9 +12,9 @@ import { useSensor, useSensorHistory } from "../../hooks/useSensor";
 /* ─────────────────── HARDWARE MANIFEST ─────────────────── */
 const SENSOR_MANIFEST = [
   {
-    id: "dht22",
-    name: "DHT22",
-    fullName: "DHT22 Temperature & Humidity",
+    id: "dht11",
+    name: "DHT11",
+    fullName: "DHT11 Temperature & Humidity Sensor",
     icon: "🌡️",
     measures: ["Temperature (°C)", "Relative Humidity (%)"],
     interface: "Digital (GPIO 4)",

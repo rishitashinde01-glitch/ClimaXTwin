@@ -13,7 +13,25 @@ class WeatherService:
     @staticmethod
     async def get_nasa_climate_data(lat: float = 28.6139, lon: float = 77.2090, start: str = "20260101", end: str = "20260105") -> Dict[str, Any]:
         client = NASAPowerClient()
-        return await client.get_daily_climate_data(lat, lon, start, end)
+        res = await client.fetch_daily_power_data(lat, lon, start, end)
+
+        # Pivot observations into date-indexed series for frontend charts
+        series_map: Dict[str, Dict[str, Any]] = {}
+        for obs in res.get("observations", []):
+            d = obs["observation_date"]
+            if d not in series_map:
+                series_map[d] = {"date": d}
+            # Value is already cleaned of -999.0 sentinels by _clean_sentinel
+            series_map[d][obs["parameter"]] = obs["value"]
+
+        series_list = [series_map[k] for k in sorted(series_map.keys())]
+        return {
+            "status": "success",
+            "source": "NASA POWER Daily API (Community AG)",
+            "latitude": lat,
+            "longitude": lon,
+            "series": series_list
+        }
 
     @staticmethod
     async def get_weather_forecast(lat: float = 28.6139, lon: float = 77.2090) -> List[Dict[str, Any]]:

@@ -184,7 +184,7 @@ const ClimatePage = () => {
             <LineChart data={nasaData} margin={{ top: 5, right: 30, left: 0, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
               <XAxis dataKey="date" tick={{ fill: '#94a3b8', fontSize: 12 }} />
-              <YAxis tick={{ fill: '#94a3b8', fontSize: 12 }} />
+              <YAxis tick={{ fill: '#94a3b8', fontSize: 12 }} domain={['auto', 'auto']} />
               <Tooltip contentStyle={{ background: 'rgba(15, 23, 42, 0.95)', border: '1px solid #06b6d4', borderRadius: '8px' }} />
               <Legend />
               <Line
@@ -195,6 +195,7 @@ const ClimatePage = () => {
                 dot={{ r: 4, fill: activeParamObj.color }}
                 activeDot={{ r: 6 }}
                 name={activeParamObj.label}
+                connectNulls={true}
               />
             </LineChart>
           </ResponsiveContainer>

@@ -3,8 +3,7 @@
 #define DHT22_SENSOR_H
 
 #include <Arduino.h>
-#include <DHT.h>
-#include  config.h
+#include "../config.h"
 
 class DHT22Sensor {
 public:

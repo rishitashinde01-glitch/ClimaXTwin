@@ -3,9 +3,10 @@
 #define CONFIG_H
 
 // Pin mapping (GPIO numbers)
-#define DHT22_PIN            4   // Data pin
-#define MQ135_PIN            35  // Analog output
-#define SOIL_MOISTURE_PIN    34  // Analog output
+#define DHT_PIN              4   // GPIO 4 Data pin (DHT11)
+#define DHTTYPE              DHT11 // DHT11 sensor type (sampling rate 1-2s)
+#define MQ135_PIN            34  // GPIO 34 Analog output (Air Quality)
+#define SOIL_MOISTURE_PIN    35  // GPIO 35 Analog output
 #define RAIN_GAUGE_PIN       27  // Digital input (pulse)
 #define PMS5003_RX_PIN       16  // UART RX
 #define PMS5003_TX_PIN       17  // UART TX
