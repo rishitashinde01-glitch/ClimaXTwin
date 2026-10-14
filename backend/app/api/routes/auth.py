@@ -40,7 +40,20 @@ def get_current_user_profile(authorization: Optional[str] = Header(None), db: Se
         )
 
     user_id = payload.get("sub")
-    user = db.query(User).filter(User.id == user_id).first()
+    uid = None
+    try:
+        import uuid
+        uid = uuid.UUID(str(user_id))
+    except Exception:
+        pass
+
+    user = None
+    if uid is not None:
+        user = db.query(User).filter(User.id == uid).first()
+    
+    if not user and payload.get("email"):
+        user = db.query(User).filter(User.email == payload.get("email").lower().strip()).first()
+
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

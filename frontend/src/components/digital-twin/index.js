@@ -1,4 +1,9 @@
 export { FarmDigitalTwin } from './FarmDigitalTwin';
+export { Farm3DScene } from './Farm3DScene';
+export { SimulationPanel } from './SimulationPanel';
+export { IrrigationAdvisoryCard } from './IrrigationAdvisoryCard';
+export { SatelliteLayerPanel } from './SatelliteLayerPanel';
+export { SoilCropHistorySection } from './SoilCropHistorySection';
 export { SensorNode } from './SensorNode';
 export { CropPlot } from './CropPlot';
 export { IrrigationLayer } from './IrrigationLayer';

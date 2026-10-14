@@ -11,10 +11,11 @@ export const climateService = {
     return response.data;
   },
 
-  async getClimateSummary() {
-    const response = await api.get('/climate/summary');
+  async getClimateSummary(period = '24h') {
+    const response = await api.get('/climate/summary', { params: { period } });
     return response.data;
   }
 };
+
 
 export default climateService;

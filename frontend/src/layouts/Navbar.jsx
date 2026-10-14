@@ -15,6 +15,7 @@ import ServerStatusBadge from '../components/common/ServerStatusBadge';
 const navLinks = [
   { path: '/dashboard', label: 'Command Center', icon: '▦' },
   { path: '/climate', label: 'Telemetry', icon: '◉' },
+  { path: '/isro', label: 'ISRO Earth Obs', icon: '🛰' },
   { path: '/predictions', label: 'Predictions', icon: '📈' },
   { path: '/digital-twin', label: 'Digital Twin', icon: '◈' },
   { path: '/hardware', label: 'Hardware', icon: '⚙' },
@@ -25,15 +26,22 @@ const navLinks = [
 ];
 
 const Navbar = () => {
-  const { user } = useAuthContext();
+  const { user, logout } = useAuthContext();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   const handleLogout = async () => {
     setIsDrawerOpen(false);
-    await authService.logout();
-    window.location.href = '/';
+    try {
+      if (logout) {
+        await logout();
+      } else {
+        await authService.logout();
+      }
+    } finally {
+      window.location.href = '/login';
+    }
   };
 
   // Close drawer on route change

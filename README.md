@@ -10,6 +10,7 @@ ClimaXTwin is an end-to-end, competition-ready Environmental Monitoring and Clim
 - **3D Interactive Digital Twin**: Real-time 3D Earth, satellite orbit, and spatial/temporal visualization powered by Three.js and React Three Fiber.
 - **Predictive Machine Learning**: Anomaly detection and forecasting algorithms predicting climate deviations and environmental risk indicators.
 - **External Climate Integration**: Automated data fetching from **NASA POWER API** and **OpenWeather API**.
+- **ISRO Earth Observation & Historical Climate**: Automated multi-mission telemetry ingestion from **MOSDAC** (INSAT-3DR/3D/3DS), **BHOONIDHI** (Resourcesat), **VEDAS** (AWiFS NDVI, SWDI drought), and **Bhuvan** (Disaster NDEM radar flood extents) across 7 critical Indian study regions with automated PDF research report generation.
 - **AI Climate Orb**: Intelligent conversational agent powered by **Google Gemini API** with real-time database context awareness.
 - **Hardware & IoT Ingestion**: MQTT broker integration (HiveMQ/Mosquitto) and ESP32 microcontroller telemetry endpoints with hardware offline detection.
 - **Audit & Verification Engine**: Pre-ingestion validation pipeline checking for out-of-range sensor readings, sudden spikes, and cross-source discrepancies.

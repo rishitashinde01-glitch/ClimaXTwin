@@ -17,6 +17,19 @@ NASA_AG_PARAMETERS = {
     "WS10M": {"unit": "m/s", "name": "Wind Speed at 10 Meters"}
 }
 
+# Extended parameter definitions matching official NASA POWER Parameter Dictionary
+# https://power.larc.nasa.gov/parameters/
+NASA_EXTENDED_PARAMETERS = {
+    "T2M": {"unit": "C", "name": "Temperature at 2 Meters"},
+    "T2M_MAX": {"unit": "C", "name": "Maximum Temperature at 2 Meters"},
+    "T2M_MIN": {"unit": "C", "name": "Minimum Temperature at 2 Meters"},
+    "RH2M": {"unit": "%", "name": "Relative Humidity at 2 Meters"},
+    "PRECTOTCORR": {"unit": "mm/day", "name": "Corrected Total Precipitation"},
+    "WS10M": {"unit": "m/s", "name": "Wind Speed at 10 Meters"},
+    "PS": {"unit": "kPa", "name": "Surface Pressure"},
+    "ALLSKY_SFC_SW_DWN": {"unit": "kW-hr/m^2/day", "name": "All Sky Surface Shortwave Downward Irradiance"}
+}
+
 class NASAPowerClient:
     """Client interface for fetching official NASA POWER Daily meteorological observations."""
 
@@ -65,12 +78,14 @@ class NASAPowerClient:
         lon: float,
         start: str,
         end: str,
-        community: str = "AG"
+        community: str = "AG",
+        parameters: Optional[Dict[str, Dict[str, str]]] = None
     ) -> Dict[str, Any]:
         """Fetch daily NASA POWER data with bounded retries, input validation, and missing sentinel filtering."""
         start_clean, end_clean = self.validate_inputs(lat, lon, start, end)
 
-        param_str = ",".join(NASA_AG_PARAMETERS.keys())
+        active_params = parameters if parameters is not None else NASA_AG_PARAMETERS
+        param_str = ",".join(active_params.keys())
         params = {
             "parameters": param_str,
             "community": community.upper().strip(),
@@ -96,7 +111,7 @@ class NASAPowerClient:
                         retrieval_ts = datetime.datetime.utcnow().isoformat() + "Z"
 
                         # Extract parameters
-                        for param_key, param_info in NASA_AG_PARAMETERS.items():
+                        for param_key, param_info in active_params.items():
                             param_dict = raw_params.get(param_key, {})
                             for date_str, raw_val in param_dict.items():
                                 formatted_date = f"{date_str[:4]}-{date_str[4:6]}-{date_str[6:]}" if len(date_str) == 8 else date_str
@@ -120,7 +135,7 @@ class NASAPowerClient:
                             "community": community.upper().strip(),
                             "start_date": start_clean,
                             "end_date": end_clean,
-                            "parameters": list(NASA_AG_PARAMETERS.keys()),
+                            "parameters": list(active_params.keys()),
                             "observations": parsed_observations,
                             "raw_payload": data
                         }

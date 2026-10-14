@@ -11,10 +11,11 @@ export const weatherService = {
     return response.data;
   },
 
-  async getNasaClimateData(lat = 28.6139, lon = 77.2090, start = '20260101', end = '20260107') {
-    const response = await api.get('/weather/nasa', {
-      params: { lat, lon, start, end }
-    });
+  async getNasaClimateData(lat = 28.6139, lon = 77.2090, start = '20260101', end = '20260107', city = null, region = null) {
+    const params = { lat, lon, start, end };
+    if (city) params.city = city;
+    if (region) params.region = region;
+    const response = await api.get('/weather/nasa', { params });
     return response.data;
   }
 };

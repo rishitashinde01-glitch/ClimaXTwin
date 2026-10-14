@@ -14,6 +14,7 @@ def get_climate_history():
     return ClimateService.get_climate_history()
 
 @router.get("/summary", response_model=dict)
-def get_climate_summary():
-    """GET /api/climate/summary - Retrieve climate analytics summary."""
-    return ClimateService.get_climate_summary()
+def get_climate_summary(period: str = "24h"):
+    """GET /api/climate/summary - Retrieve climate analytics summary for selected period (24h, 7d, 30d)."""
+    return ClimateService.get_climate_summary(period=period)
+

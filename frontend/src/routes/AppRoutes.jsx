@@ -15,6 +15,7 @@ import ChatbotPage from '../pages/Chatbot/ChatbotPage';
 import VerificationPage from '../pages/Verification/VerificationPage';
 import SettingsPage from '../pages/Settings/SettingsPage';
 import HardwarePage from '../pages/Hardware/HardwarePage';
+import ISROCataloguePage from '../pages/ISRO/ISROCataloguePage';
 
 
 const AppRoutes = () => {
@@ -29,6 +30,7 @@ const AppRoutes = () => {
         {/* Protected Routes */}
         <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
         <Route path="/climate" element={<ProtectedRoute><ClimatePage /></ProtectedRoute>} />
+        <Route path="/isro" element={<ProtectedRoute><ISROCataloguePage /></ProtectedRoute>} />
         <Route path="/predictions" element={<ProtectedRoute><PredictionsPage /></ProtectedRoute>} />
         <Route path="/digital-twin" element={<ProtectedRoute><DigitalTwinPage /></ProtectedRoute>} />
         <Route path="/alerts" element={<ProtectedRoute><AlertsPage /></ProtectedRoute>} />

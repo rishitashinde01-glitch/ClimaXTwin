@@ -1,7 +1,7 @@
 /**
  * MainLayout.jsx — ClimaXTwin Command Center
  * Features exact 4-layer background structure:
- * - z-index 0: /assets/space/climaxtwin-dashboard-reference.png (Full-screen Space Image)
+ * - z-index 0: /assets/space/frames/ezgif-frame-001.jpg (Extracted Space Visual Asset)
  * - z-index 1: Dark Transparent Overlay (rgba(2, 6, 23, 0.45))
  * - z-index 2: Dashboard Content & Telemetry Cards
  * - z-index 3: Navigation Header & Controls
@@ -10,22 +10,15 @@
 
 import React, { useState } from 'react';
 import Navbar from './Navbar';
+import { AnimatedSpaceBackground } from '../components/space';
 
 const MainLayout = ({ children, hideEarth = false }) => {
   const [isPerformanceMode, setIsPerformanceMode] = useState(false);
 
   return (
     <div className="min-h-screen text-slate-100 relative overflow-x-hidden bg-[#020617]">
-      {/* z-index 0 = space image layer */}
-      {!hideEarth && (
-        <div
-          className="fixed inset-0 pointer-events-none bg-cover bg-center bg-no-repeat"
-          style={{
-            zIndex: 0,
-            backgroundImage: `url('/assets/space/climaxtwin-dashboard-reference.png')`
-          }}
-        />
-      )}
+      {/* z-index 0 = progressive animated space frame canvas layer */}
+      <AnimatedSpaceBackground isPerformanceMode={isPerformanceMode} hideEarth={hideEarth} />
 
       {/* z-index 1 = dark transparent overlay */}
       {!hideEarth && (
@@ -76,3 +69,4 @@ const MainLayout = ({ children, hideEarth = false }) => {
 };
 
 export default MainLayout;
+

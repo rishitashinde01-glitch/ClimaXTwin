@@ -10,6 +10,41 @@ from app.core.config import settings
 def _hash_pw(password: str) -> str:
     return hashlib.sha256((password + settings.JWT_SECRET).encode('utf-8')).hexdigest()
 
+def verify_user_password(plain_password: str, hashed_password: Optional[str]) -> bool:
+    """
+    Verify password against stored hash without modifying or resetting passwords:
+    1. Bcrypt hash format ($2b$, $2a$, $2y$)
+    2. SHA-256 with JWT_SECRET (current default)
+    3. Plain unsalted SHA-256 (legacy fallback)
+    """
+    if not hashed_password or not plain_password:
+        return False
+
+    # 1. Bcrypt hash format
+    if hashed_password.startswith(("$2b$", "$2a$", "$2y$")):
+        try:
+            import bcrypt
+            return bcrypt.checkpw(plain_password.encode('utf-8'), hashed_password.encode('utf-8'))
+        except Exception:
+            try:
+                from passlib.context import CryptContext
+                pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+                return pwd_context.verify(plain_password, hashed_password)
+            except Exception:
+                pass
+
+    # 2. SHA-256 with configured JWT_SECRET
+    salted_hash = _hash_pw(plain_password)
+    if hashed_password == salted_hash:
+        return True
+
+    # 3. Plain unsalted SHA-256
+    plain_hash = hashlib.sha256(plain_password.encode('utf-8')).hexdigest()
+    if hashed_password == plain_hash:
+        return True
+
+    return False
+
 class AuthService:
     """Service handling Database User Registration, Login & JWT session tokens."""
 
@@ -18,18 +53,33 @@ class AuthService:
         """Register a new user into database."""
         db = SessionLocal()
         try:
-            existing = db.query(User).filter(User.email == email.lower().strip()).first()
+            clean_email = email.lower().strip()
+            if not clean_email or "@" not in clean_email:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Please provide a valid email address."
+                )
+
+            if not password or len(password) < 6:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Password must be at least 6 characters long."
+                )
+
+            existing = db.query(User).filter(User.email == clean_email).first()
             if existing:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="An account with this email address already exists."
                 )
             
+            clean_name = full_name.strip() if full_name and full_name.strip() else clean_email.split("@")[0].capitalize()
             new_user = User(
-                email=email.lower().strip(),
+                email=clean_email,
                 hashed_password=_hash_pw(password),
-                full_name=full_name or email.split("@")[0].capitalize(),
-                role="user"
+                full_name=clean_name,
+                role="user",
+                is_active=True
             )
             db.add(new_user)
             db.commit()
@@ -72,13 +122,19 @@ class AuthService:
         """Authenticate user credentials against database."""
         db = SessionLocal()
         try:
-            hashed = _hash_pw(password)
-            user = db.query(User).filter(User.email == email.lower().strip()).first()
+            clean_email = email.lower().strip()
+            user = db.query(User).filter(User.email == clean_email).first()
             
-            if not user or (user.hashed_password and user.hashed_password != hashed):
+            if not user or not verify_user_password(password, user.hashed_password):
                 raise HTTPException(
                     status_code=status.HTTP_401_UNAUTHORIZED,
                     detail="Invalid email or password."
+                )
+
+            if hasattr(user, 'is_active') and user.is_active is False:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Account is deactivated. Please contact an administrator."
                 )
 
             token_data = {

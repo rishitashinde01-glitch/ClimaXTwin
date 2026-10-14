@@ -7,6 +7,21 @@ from app.models.alert import Alert, Notification
 from app.models.verification import VerificationRecord
 from app.models.chatbot import ChatMessage
 from app.models.nasa import NasaObservation
+from app.models.isro import (
+    ISRODatasetCatalogue,
+    ISROObservation,
+    ISRODisasterEvent,
+    ISROStorageFile,
+)
+from app.models.agriculture import (
+    Farm,
+    Plot,
+    CropRecord,
+    SoilTestRecord,
+    IrrigationEvent,
+    AgriculturalObservation,
+    DataImportJob,
+)
 
 __all__ = [
     "User",
@@ -22,4 +37,15 @@ __all__ = [
     "VerificationRecord",
     "ChatMessage",
     "NasaObservation",
+    "ISRODatasetCatalogue",
+    "ISROObservation",
+    "ISRODisasterEvent",
+    "ISROStorageFile",
+    "Farm",
+    "Plot",
+    "CropRecord",
+    "SoilTestRecord",
+    "IrrigationEvent",
+    "AgriculturalObservation",
+    "DataImportJob",
 ]

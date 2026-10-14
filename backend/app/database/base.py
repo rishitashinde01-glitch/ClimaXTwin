@@ -9,3 +9,5 @@ from app.models.alert import Alert, Notification  # noqa
 from app.models.verification import VerificationRecord  # noqa
 from app.models.chatbot import ChatMessage  # noqa
 from app.models.nasa import NasaObservation  # noqa
+from app.models.isro import ISRODatasetCatalogue, ISROObservation, ISRODisasterEvent, ISROStorageFile  # noqa
+from app.models.agriculture import Farm, Plot, CropRecord, SoilTestRecord, IrrigationEvent, AgriculturalObservation, DataImportJob  # noqa

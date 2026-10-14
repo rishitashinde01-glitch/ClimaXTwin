@@ -19,9 +19,10 @@ COPY . .
 # Expose default port
 EXPOSE 8000
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-  CMD curl -f http://localhost:8000/health || exit 1
+# Health check reading PORT from environment variable (default 8000)
+HEALTHCHECK --interval=15s --timeout=5s --start-period=5s --retries=3 \
+  CMD sh -c "curl -f http://localhost:\${PORT:-8000}/health || exit 1"
 
 # Launch production server reading PORT from environment variable (default 8000)
 CMD exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}
+

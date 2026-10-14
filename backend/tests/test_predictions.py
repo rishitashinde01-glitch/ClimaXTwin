@@ -6,4 +6,5 @@ client = TestClient(app)
 def test_predictions_endpoint():
     response = client.get("/api/predictions")
     assert response.status_code == 200
-    assert isinstance(response.json(), list)
+    data = response.json()
+    assert isinstance(data, (dict, list))

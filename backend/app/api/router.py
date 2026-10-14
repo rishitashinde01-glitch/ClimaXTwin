@@ -11,6 +11,8 @@ from app.api.routes import (
     notifications,
     digital_twin,
     nasa,
+    isro,
+    agriculture,
 )
 
 api_router = APIRouter()
@@ -26,3 +28,5 @@ api_router.include_router(chatbot.router, prefix="/chatbot", tags=["Chatbot"])
 api_router.include_router(notifications.router, prefix="/notifications", tags=["Notifications"])
 api_router.include_router(digital_twin.router, prefix="/digital-twin", tags=["Digital Twin"])
 api_router.include_router(nasa.router, prefix="/nasa", tags=["NASA POWER"])
+api_router.include_router(isro.router, prefix="/isro", tags=["ISRO Earth Observation"])
+api_router.include_router(agriculture.router, prefix="/agriculture", tags=["Precision Agriculture & History"])

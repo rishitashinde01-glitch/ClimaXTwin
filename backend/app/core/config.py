@@ -41,6 +41,17 @@ class Settings(BaseSettings):
     SENSOR_POLL_INTERVAL: int = int(os.getenv("SENSOR_POLL_INTERVAL", "5000"))  # ms
     SENSOR_OFFLINE_TIMEOUT: int = int(os.getenv("SENSOR_OFFLINE_TIMEOUT", "30000"))  # ms
 
+    # ISRO Earth Observation & Climate Sources
+    MOSDAC_USERNAME: str = os.getenv("MOSDAC_USERNAME", "")
+    MOSDAC_PASSWORD: str = os.getenv("MOSDAC_PASSWORD", "")
+    MOSDAC_BASE_URL: str = os.getenv("MOSDAC_BASE_URL", "https://mosdac.gov.in")
+    BHOONIDHI_CLIENT_ID: str = os.getenv("BHOONIDHI_CLIENT_ID", "")
+    BHOONIDHI_API_KEY: str = os.getenv("BHOONIDHI_API_KEY", "")
+    BHOONIDHI_BASE_URL: str = os.getenv("BHOONIDHI_BASE_URL", "https://bhoonidhi.nrsc.gov.in")
+    VEDAS_BASE_URL: str = os.getenv("VEDAS_BASE_URL", "https://vedas.sac.gov.in")
+    BHUVAN_BASE_URL: str = os.getenv("BHUVAN_BASE_URL", "https://bhuvan.nrsc.gov.in")
+    ISRO_STORAGE_DIR: str = os.getenv("ISRO_STORAGE_DIR", "storage/isro")
+
     class Config:
         case_sensitive = True
 

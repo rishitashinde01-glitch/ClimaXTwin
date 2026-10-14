@@ -76,6 +76,22 @@ api.interceptors.response.use(
       return api(config);
     }
 
+    // Handle 401 Unauthorized for expired or invalid tokens on authenticated routes
+    if (error.response && error.response.status === 401) {
+      const reqUrl = config.url || '';
+      // Do not auto-redirect on login or register endpoints (they return 401 for invalid credentials)
+      if (!reqUrl.includes('/auth/login') && !reqUrl.includes('/auth/register')) {
+        localStorage.removeItem('supabase_access_token');
+        localStorage.removeItem('climatetwin_user');
+        if (typeof window !== 'undefined') {
+          const currentPath = window.location.pathname;
+          if (!currentPath.includes('/login') && !currentPath.includes('/register') && currentPath !== '/') {
+            window.location.href = '/login?expired=1';
+          }
+        }
+      }
+    }
+
     // Format error message for human presentation without masking server responses
     if (isTimeout) {
       error.userFriendlyMessage = "ClimaXTwin server is waking up or taking longer to respond. Please try again in a moment.";

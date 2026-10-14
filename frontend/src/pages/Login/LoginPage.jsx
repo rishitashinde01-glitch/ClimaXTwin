@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import authService from '../../services/authService';
 import { useAuthContext } from '../../context/AuthContext';
 import Space3DBackground from '../../components/3d/Space3DBackground';
@@ -7,6 +7,8 @@ import { getInitialBaseUrl, DEFAULT_PRODUCTION_API_URL } from '../../services/ap
 
 const LoginPage = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const isSessionExpired = searchParams.get('expired') === '1';
   const { refreshAuth } = useAuthContext();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -77,6 +79,11 @@ const LoginPage = () => {
         <h2 className="text-xl sm:text-2xl font-bold text-cyan-400 mb-6 text-center tracking-wider text-glow-cyan">
           Sign In to ClimaXTwin
         </h2>
+        {isSessionExpired && !error && (
+          <div className="bg-amber-500/10 border border-amber-500/30 text-amber-300 rounded-lg px-4 py-2.5 mb-4 text-xs sm:text-sm font-mono flex items-center gap-2">
+            <span>ℹ️</span> Your session has expired. Please sign in again.
+          </div>
+        )}
         {error && (
           <div className="bg-red-500/10 border border-red-500/30 text-red-400 rounded-lg px-4 py-2.5 mb-4 text-xs sm:text-sm font-mono flex items-center gap-2">
             <span>⚠️</span> {error}

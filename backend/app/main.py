@@ -45,7 +45,7 @@ def startup_event():
         seed_data()
         logger.info("Database initialized successfully.")
     except Exception as e:
-        logger.warning(f"Startup DB Init Notice: {e}")
+        logger.error(f"Startup DB Initialization Notice ({type(e).__name__}): {e}")
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
@@ -62,11 +62,24 @@ app.include_router(api_router, prefix="/api")
 @app.get("/health", tags=["Health"])
 @app.get("/api/health", tags=["Health"])
 def root_health_check():
-    """System health check endpoint."""
+    """
+    System health check endpoint.
+    Responds immediately without waiting on NASA, ISRO, Gemini, or external networks.
+    """
+    from app.database.database import db_status
     return {
         "status": "healthy",
         "service": "ClimaXTwin Backend API",
-        "version": "1.0.0"
+        "version": "1.0.0",
+        "environment": settings.ENV,
+        "database": {
+            "configured": db_status.get("configured", False),
+            "engine": db_status.get("engine", "unknown"),
+            "connected": db_status.get("connected", False),
+            "is_production": db_status.get("is_production", False),
+            "status_message": db_status.get("message", "")
+        }
     }
+
 
 

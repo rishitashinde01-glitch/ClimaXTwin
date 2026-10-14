@@ -1,0 +1,21 @@
+{
+  "user_credentials": {
+    "username/email": "YOUR_MOSDAC_USERNAME_OR_EMAIL",
+    "password": "YOUR_MOSDAC_PASSWORD"
+  },
+  "search_parameters": {
+    "datasetId": "3RIMG_L2B_LST",
+    "startTime": "2024-05-15 00:00:00",
+    "endTime": "2024-05-15 23:59:59",
+    "count": "1",
+    "boundingBox": "",
+    "gId": ""
+  },
+  "download_settings": {
+    "download_path": ".",
+    "organize_by_date": false,
+    "skip_user_input": true,
+    "generate_error_logs": true,
+    "error_logs_dir": "error_logs"
+  }
+}

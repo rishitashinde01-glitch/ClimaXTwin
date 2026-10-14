@@ -1,182 +1,236 @@
+/**
+ * DigitalTwinPage.jsx — ClimaXTwin (Climate X Twin)
+ * Interactive 3D Microclimate Digital Twin & Historical Environmental Soil Intelligence Hub.
+ * Integrates:
+ * - 3D Environmental Field Canvas, Simulation vs Real Sensor Modes,
+ *   Dynamic Hydrological Flow & Rain FX, Transparent Irrigation Advisory, Satellite Layer.
+ * - Historical Soil & Climate Telemetry, Recharts, ISRIC SoilGrids, Safe CSV/PDF Ingestion & CSV Export.
+ */
+
 import React, { useState, useEffect } from 'react';
 import MainLayout from '../../layouts/MainLayout';
-import digitalTwinService from '../../services/digitalTwinService';
-import FarmDigitalTwin from '../../components/digital-twin/FarmDigitalTwin';
+import agricultureService from '../../services/agricultureService';
+import sensorService from '../../services/sensorService';
+import Farm3DScene from '../../components/digital-twin/Farm3DScene';
+import SimulationPanel from '../../components/digital-twin/SimulationPanel';
+import IrrigationAdvisoryCard from '../../components/digital-twin/IrrigationAdvisoryCard';
+import SatelliteLayerPanel from '../../components/digital-twin/SatelliteLayerPanel';
+import SoilCropHistorySection from '../../components/digital-twin/SoilCropHistorySection';
 
-const DigitalTwinPage = () => {
-  const [activeLayer, setActiveLayer] = useState('Temperature');
-  const [twinState, setTwinState] = useState(null);
+export const DigitalTwinPage = () => {
+  // Plots & Selection State
+  const [plots, setPlots] = useState([]);
+  const [selectedPlot, setSelectedPlot] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [selectedNode, setSelectedNode] = useState(null);
 
-  const layers = ['Temperature', 'Humidity', 'Air Quality', 'Rainfall', 'Soil Moisture', 'Pollution', 'Anomaly Risk'];
+  // Operational Mode: 'simulation' | 'live'
+  const [mode, setMode] = useState('simulation');
 
+  // Simulation State
+  const [simulationState, setSimulationState] = useState({
+    cropName: 'Wheat',
+    growthStage: 'Vegetative',
+    temperature: 26.0,
+    humidity: 58.0,
+    soilMoisture: 42.0,
+    lightLux: 42000,
+    rainfallDetected: false,
+    rainfallAmount: 0.0,
+    irrigationActive: false,
+  });
+
+  // Dynamic Advisory State (evaluated in real-time)
+  const [simulatedAdvisory, setSimulatedAdvisory] = useState(null);
+
+  // Live Hardware Telemetry State
+  const [liveData, setLiveData] = useState({});
+  const [liveStatus, setLiveStatus] = useState({});
+
+  // Satellite Layer State
+  const [isSatelliteLayerVisible, setIsSatelliteLayerVisible] = useState(false);
+
+  // Load Initial Farm Topology & Plots
   useEffect(() => {
-    digitalTwinService.getState()
-      .then(res => {
-        setTwinState(res);
-        if (res?.nodes?.length) {
-          setSelectedNode(res.nodes[0]);
+    agricultureService
+      .getPlots()
+      .then((data) => {
+        setPlots(data);
+        if (data?.length > 0) {
+          const initial = data[0];
+          setSelectedPlot(initial);
+          setSimulationState((prev) => ({
+            ...prev,
+            cropName: initial.crop_name,
+            growthStage: initial.current_stage,
+            soilMoisture: initial.telemetry?.soil_moisture ?? 42.0,
+          }));
         }
       })
-      .catch(err => setError(err?.message || 'Digital twin state API offline'))
+      .catch((err) => setError(err?.message || 'Failed to load agricultural farm topology.'))
       .finally(() => setLoading(false));
   }, []);
 
-  const flow = twinState?.flow || {
-    real_world_data: "Sensors + OpenWeather + NASA POWER",
-    digital_twin: "Three.js 3D Earth & Spatial Layer Engine",
-    analysis: "Multi-parameter spatial aggregation",
-    prediction: "ML Time-series & Anomaly Engine",
-    risk: twinState?.environmental_risk || "STABLE / OPTIMAL",
-    action: twinState?.action_insight || "System operating normally."
-  };
+  // Poll Live Telemetry if in Live Mode
+  useEffect(() => {
+    if (mode !== 'live') return;
 
-  const nodes = twinState?.nodes || [
-    { id: 'node_alpha_01', temp: '28.4°C', humidity: '55%', soil_moisture: '35%', aqi: 45, health: '✅ Online' },
-    { id: 'node_beta_02', temp: '27.9°C', humidity: '58%', soil_moisture: '42%', aqi: 110, health: '⚠️ Warning' },
-    { id: 'node_gamma_03', temp: '29.1°C', humidity: '50%', soil_moisture: '28%', aqi: 38, health: '✅ Online' }
-  ];
+    const pollLive = () => {
+      Promise.all([
+        sensorService.getLatest().catch(() => ({})),
+        sensorService.getStatus().catch(() => ({})),
+      ]).then(([latest, status]) => {
+        setLiveStatus(status);
+        // Find first active hardware device or fallback
+        const devKey = Object.keys(latest)[0];
+        if (devKey && latest[devKey]) {
+          setLiveData(latest[devKey]);
+        }
+      });
+    };
+
+    pollLive();
+    const timer = setInterval(pollLive, 5000);
+    return () => clearInterval(timer);
+  }, [mode]);
+
+  // Recalculate Advisory whenever Simulation or Selection Changes
+  useEffect(() => {
+    if (!selectedPlot) return;
+
+    if (mode === 'simulation') {
+      agricultureService
+        .simulateAdvisory({
+          crop_name: simulationState.cropName || selectedPlot.crop_name,
+          growth_stage: simulationState.growthStage || selectedPlot.current_stage,
+          soil_moisture: simulationState.soilMoisture,
+          temperature: simulationState.temperature,
+          humidity: simulationState.humidity,
+          light_lux: simulationState.lightLux,
+          rainfall_detected: simulationState.rainfallDetected,
+          rainfall_amount_mm: simulationState.rainfallAmount,
+          irrigation_state: simulationState.irrigationActive,
+          area_hectares: selectedPlot.area_hectares || 2.5,
+        })
+        .then((advisory) => setSimulatedAdvisory(advisory))
+        .catch(() => {});
+    } else {
+      // In Live mode, evaluate using live readings
+      const liveMoist = liveData?.soil_moisture_percent ?? liveData?.soil_moisture ?? 40.0;
+      const liveTemp = liveData?.bme280_temperature ?? liveData?.temperature ?? 26.0;
+      const liveHum = liveData?.bme280_humidity ?? liveData?.humidity ?? 60.0;
+      const liveRain = liveData?.yl83_rain_detected ?? false;
+
+      agricultureService
+        .simulateAdvisory({
+          crop_name: selectedPlot.crop_name,
+          growth_stage: selectedPlot.current_stage,
+          soil_moisture: liveMoist,
+          temperature: liveTemp,
+          humidity: liveHum,
+          light_lux: liveData?.bh1750_illuminance || 35000,
+          rainfall_detected: liveRain,
+          rainfall_amount_mm: liveRain ? 6.0 : 0.0,
+          area_hectares: selectedPlot.area_hectares || 2.5,
+        })
+        .then((advisory) => setSimulatedAdvisory(advisory))
+        .catch(() => {});
+    }
+  }, [simulationState, selectedPlot, mode, liveData]);
+
+  // Handle Plot Selection
+  const handleSelectPlot = (plot) => {
+    setSelectedPlot(plot);
+    setSimulationState((prev) => ({
+      ...prev,
+      cropName: plot.crop_name,
+      growthStage: plot.current_stage,
+      soilMoisture: plot.telemetry?.soil_moisture ?? prev.soilMoisture,
+    }));
+  };
 
   return (
     <MainLayout>
-      <div className="flex flex-col md:flex-row justify-between items-start mb-6 mt-8 relative z-10">
+      {/* Page Title & Status Header */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-6 mt-6">
         <div>
-          <h1 className="text-4xl font-bold text-slate-100 mb-2 tracking-tight">
-            Interactive <span className="text-cyan-400">Digital Twin</span>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-mono font-bold tracking-widest uppercase">
+              CLIMAXTWIN PRECISION CLIMATE-TWIN
+            </span>
+            <span className="text-xs text-slate-500 font-mono">• 3D Microclimate & Soil Intelligence</span>
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-100 tracking-tight">
+            Interactive <span className="text-cyan-400">3D Climate Digital Twin</span>
           </h1>
-          <p className="text-slate-400 font-light tracking-wide max-w-lg">
-            3D spatial microclimate rendering & telemetry overlays. Rotate and interact with the field mesh to inspect live sensor nodes.
+          <p className="text-slate-400 font-light text-xs sm:text-sm mt-1 max-w-2xl leading-relaxed">
+            Multi-sector 3D spatial field mesh, phenological vegetation & soil moisture modeling, transparent hydrological advisories, and verifiable climate intelligence.
           </p>
         </div>
 
-        {/* Layer Controls */}
-        <div className="glass-panel p-2 rounded-2xl flex flex-col gap-1 mt-4 md:mt-0 w-full md:w-auto">
-          <div className="text-[10px] text-cyan-500 font-mono tracking-widest uppercase px-3 py-1">Active Rendering Layer</div>
-          <div className="flex flex-wrap gap-2 px-2 pb-2">
-            {layers.map(layer => (
+        {/* Quick Sector Selector Strip */}
+        <div className="flex items-center gap-1.5 mt-4 md:mt-0 overflow-x-auto w-full md:w-auto p-1 bg-slate-900/80 border border-slate-800 rounded-2xl">
+          {plots.map((p) => {
+            const isSel = selectedPlot?.plot_code === p.plot_code;
+            return (
               <button
-                key={layer}
-                onClick={() => setActiveLayer(layer)}
-                className={`text-xs px-3 py-1.5 rounded-lg transition-all duration-300 ${
-                  activeLayer === layer
-                    ? 'bg-cyan-500/30 text-cyan-300 border border-cyan-500/50 shadow-[0_0_10px_rgba(6,182,212,0.4)] font-bold'
-                    : 'text-slate-400 hover:text-cyan-400 hover:bg-slate-800'
+                key={p.plot_code}
+                onClick={() => handleSelectPlot(p)}
+                className={`text-xs px-3 py-1.5 rounded-xl font-mono transition-all whitespace-nowrap flex items-center gap-1.5 ${
+                  isSel
+                    ? 'bg-gradient-to-r from-cyan-500/30 to-emerald-500/30 text-cyan-200 border border-cyan-400 font-bold shadow-[0_0_12px_rgba(6,182,212,0.3)]'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
                 }`}
               >
-                {layer}
+                <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                <span>{p.plot_code}</span>
+                <span className="text-[10px] text-slate-500">({p.crop_name})</span>
               </button>
-            ))}
-          </div>
+            );
+          })}
         </div>
       </div>
 
-      {/* Digital Twin Pipeline Flow Banner */}
-      <div className="glass-panel border border-cyan-500/20 rounded-2xl p-5 mb-6 overflow-x-auto">
-        <div className="text-xs font-mono uppercase tracking-widest text-cyan-400 mb-3 flex items-center gap-2">
-          <span>🔄</span> Digital Twin Telemetry & Action Pipeline
-        </div>
-        <div className="flex items-center gap-2 text-xs font-mono min-w-max">
-          <div className="bg-slate-900/80 border border-slate-700 p-2.5 rounded-xl text-slate-300">
-            <span className="text-cyan-400 block font-bold">1. REAL-WORLD DATA</span>
-            <span className="text-[11px] text-slate-400">{flow.real_world_data}</span>
-          </div>
-          <span className="text-cyan-500 text-base">➔</span>
-          <div className="bg-slate-900/80 border border-slate-700 p-2.5 rounded-xl text-slate-300">
-            <span className="text-cyan-400 block font-bold">2. DIGITAL TWIN</span>
-            <span className="text-[11px] text-slate-400">{flow.digital_twin}</span>
-          </div>
-          <span className="text-cyan-500 text-base">➔</span>
-          <div className="bg-slate-900/80 border border-slate-700 p-2.5 rounded-xl text-slate-300">
-            <span className="text-cyan-400 block font-bold">3. ANALYSIS</span>
-            <span className="text-[11px] text-slate-400">{flow.analysis}</span>
-          </div>
-          <span className="text-cyan-500 text-base">➔</span>
-          <div className="bg-slate-900/80 border border-slate-700 p-2.5 rounded-xl text-slate-300">
-            <span className="text-purple-400 block font-bold">4. PREDICTION</span>
-            <span className="text-[11px] text-slate-400">{flow.prediction}</span>
-          </div>
-          <span className="text-cyan-500 text-base">➔</span>
-          <div className="bg-slate-900/80 border border-slate-700 p-2.5 rounded-xl text-slate-300">
-            <span className="text-yellow-400 block font-bold">5. RISK LEVEL</span>
-            <span className="text-[11px] text-slate-400">{flow.risk}</span>
-          </div>
-          <span className="text-cyan-500 text-base">➔</span>
-          <div className="bg-slate-900/80 border border-emerald-500/30 p-2.5 rounded-xl text-slate-300">
-            <span className="text-emerald-400 block font-bold">6. INSIGHT / ACTION</span>
-            <span className="text-[11px] text-emerald-300/80">{flow.action}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* 3D Precision Digital Twin Canvas */}
+      {/* 3D Precision Farm Scene */}
       <div className="mb-6">
-        <FarmDigitalTwin
-          nodes={nodes}
-          selectedNode={selectedNode}
-          onSelectNode={(node) => setSelectedNode(node)}
-          activeLayer={activeLayer}
+        <Farm3DScene
+          plots={plots}
+          selectedPlot={selectedPlot}
+          onSelectPlot={handleSelectPlot}
+          simulationState={simulationState}
+          isSimulationMode={mode === 'simulation'}
+          liveReadings={liveData}
         />
       </div>
 
-      {/* Selected Sensor Telemetry Info Panel & Grid */}
-      <div className="glass-panel border-cyan-500/20 rounded-2xl p-6">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-          <div>
-            <h2 className="text-xl font-bold text-slate-100 flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse"></span>
-              Field Sensor Mesh Nodes
-            </h2>
-            <p className="text-xs text-slate-400 mt-0.5">Click any node below or directly on the 3D model to view live telemetry.</p>
-          </div>
-          {selectedNode && (
-            <div className="bg-cyan-500/10 border border-cyan-500/40 rounded-xl px-4 py-2 flex items-center gap-4 text-xs font-mono">
-              <span className="text-cyan-300 font-bold">Selected: {selectedNode.id}</span>
-              <span className="text-slate-400">Temp: {selectedNode.temp}</span>
-              <span className="text-slate-400">AQI: {selectedNode.aqi}</span>
-              <span className={`px-2 py-0.5 rounded text-[10px] ${selectedNode.health?.includes('Online') ? 'bg-emerald-500/20 text-emerald-300' : 'bg-yellow-500/20 text-yellow-300'}`}>
-                {selectedNode.health}
-              </span>
-            </div>
-          )}
-        </div>
+      {/* Dual-Mode Simulation & Hardware Controller */}
+      <SimulationPanel
+        mode={mode}
+        onModeChange={(m) => setMode(m)}
+        simulationState={simulationState}
+        onSimulationChange={(st) => setSimulationState(st)}
+        liveData={liveData}
+        liveStatus={liveStatus}
+        selectedPlot={selectedPlot}
+      />
 
-        {loading ? (
-          <div className="text-cyan-500 font-mono tracking-widest animate-pulse text-center py-6">SYNCING SPATIAL MESH NODES...</div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {nodes.map((node) => {
-              const isSelected = selectedNode?.id === node.id;
-              return (
-                <div
-                  key={node.id}
-                  onClick={() => setSelectedNode(node)}
-                  className={`cursor-pointer bg-slate-950/70 border backdrop-blur-md rounded-xl p-4 transition-all duration-300 ${
-                    isSelected
-                      ? 'border-cyan-400 shadow-[0_0_15px_rgba(6,182,212,0.3)] bg-slate-900/90 scale-[1.02]'
-                      : 'border-slate-800 hover:border-slate-700 hover:bg-slate-900/50'
-                  }`}
-                >
-                  <div className="flex justify-between items-center mb-2">
-                    <div className="text-cyan-400 text-xs font-mono font-bold">{node.id}</div>
-                    <div className="text-[10px] text-slate-500 uppercase font-mono">{node.type || 'Sensor Node'}</div>
-                  </div>
-                  <div className="flex justify-between items-end">
-                    <div>
-                      <div className="text-slate-200 font-bold text-xl">{node.temp}</div>
-                      <div className="text-slate-400 text-xs mt-1">AQI: {node.aqi} {node.humidity && `| Hum: ${node.humidity}`}</div>
-                    </div>
-                    <div className={`text-xs ${node.health?.includes('Online') ? 'text-emerald-400' : 'text-yellow-400'} font-mono font-bold`}>
-                      {node.health}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+      {/* Transparent Irrigation Advisory & Crop Demand Card */}
+      <div className="mb-6">
+        <IrrigationAdvisoryCard
+          advisory={simulatedAdvisory || selectedPlot?.advisory}
+          selectedPlot={selectedPlot}
+          isSimulationMode={mode === 'simulation'}
+        />
       </div>
+
+      {/* Satellite / Remote-Sensing Observation Layer */}
+      <SatelliteLayerPanel
+        isVisible={isSatelliteLayerVisible}
+        onToggle={() => setIsSatelliteLayerVisible((prev) => !prev)}
+      />
+
+      {/* Soil, Crop & Environmental History Intelligence Section */}
+      <SoilCropHistorySection selectedPlotCode={selectedPlot?.plot_code || 'ALL'} />
     </MainLayout>
   );
 };
