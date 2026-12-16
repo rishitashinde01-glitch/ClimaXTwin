@@ -54,6 +54,9 @@ ml/models/*/*.h5
 *.swo
 local.properties
 
+# Android / Gradle
+.gradle/
+
 # Logs
 *.log
 logs/
