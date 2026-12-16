@@ -25,7 +25,7 @@ function App() {
       // Ignore if web environment
     }
     return () => {
-      if (backListener && backListener.remove) {
+      if (backListener && typeof backListener.remove === 'function') {
         backListener.remove();
       }
     };
