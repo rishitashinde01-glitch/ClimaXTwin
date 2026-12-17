@@ -11,7 +11,7 @@ ClimaXTwin is an end-to-end, competition-ready Environmental Monitoring and Clim
 - **Predictive Machine Learning**: Anomaly detection and forecasting algorithms predicting climate deviations and environmental risk indicators.
 - **External Climate Integration**: Automated data fetching from **NASA POWER API** and **OpenWeather API**.
 - **ISRO Earth Observation & Historical Climate**: Automated multi-mission telemetry ingestion from **MOSDAC** (INSAT-3DR/3D/3DS), **BHOONIDHI** (Resourcesat), **VEDAS** (AWiFS NDVI, SWDI drought), and **Bhuvan** (Disaster NDEM radar flood extents) across 7 critical Indian study regions with automated PDF research report generation.
-- **AI Climate Orb**: Intelligent conversational agent powered by **Google Gemini API** with real-time database context awareness.
+- **AI Climate Orb**: Conversational assistant powered by **OpenAI ChatGPT** with current climate telemetry context.
 - **Hardware & IoT Ingestion**: MQTT broker integration (HiveMQ/Mosquitto) and ESP32 microcontroller telemetry endpoints with hardware offline detection.
 - **Audit & Verification Engine**: Pre-ingestion validation pipeline checking for out-of-range sensor readings, sudden spikes, and cross-source discrepancies.
 - **Database & Authentication**: PostgreSQL architecture (Supabase / Managed Postgres) with JWT authentication and local SQLite fallback for dev mode.
@@ -36,7 +36,7 @@ ClimaXTwin is an end-to-end, competition-ready Environmental Monitoring and Clim
                |                          |   |   |                          |
                v                          v   |   v                          v
 +--------------+---+              +-------+---+---+---+              +-------+-------+
-| Managed Postgres |              | ML Prediction     |              | Google Gemini |
+| Managed Postgres |              | ML Prediction     |              | OpenAI ChatGPT |
 | (Supabase / DB)  |              | Anomaly Engine    |              | AI Chatbot    |
 +------------------+              +-------------------+              +---------------+
        ^                                  ^                                  ^
@@ -62,7 +62,7 @@ ClimaXTwin is an end-to-end, competition-ready Environmental Monitoring and Clim
 - **Database**: PostgreSQL (Supabase / Managed Postgres via `DATABASE_URL`), SQLAlchemy ORM, with local SQLite fallback (`local_climatetwin.db`).
 - **Machine Learning**: Python, pandas, numpy, scikit-learn.
 - **IoT & Sensors**: ESP32 C++ firmware scripts, MQTT Broker (HiveMQ / Mosquitto), Paho MQTT.
-- **AI & Integrations**: Google Gemini API (`google-generativeai`), OpenWeather REST API, NASA POWER Temporal Daily API.
+- **AI & Integrations**: OpenAI ChatGPT API, OpenWeather REST API, NASA POWER Temporal Daily API.
 - **Containerization & CI/CD**: Docker, Docker Compose, GitHub Actions.
 
 ---
@@ -76,7 +76,7 @@ climatetwinX/
 │   │   ├── api/            # FastAPI REST endpoints (auth, climate, sensors, predictions, chatbot, verification)
 │   │   ├── core/           # Configuration management (Pydantic BaseSettings, CORS, ENV)
 │   │   ├── database/       # SQLAlchemy connection manager, table initialization, and seeding
-│   │   ├── integrations/   # OpenWeather, NASA POWER, Gemini AI, and Firebase clients
+│   │   ├── integrations/   # OpenAI, OpenWeather, NASA POWER, and Firebase clients
 │   │   ├── ml/             # Climate prediction & anomaly detection models
 │   │   ├── models/         # SQLAlchemy database ORM models
 │   │   ├── schemas/        # Pydantic request/response validation schemas
@@ -112,41 +112,32 @@ climatetwinX/
 
 ## 🔐 Environment Variables
 
-Create a `.env` file in the root directory (or set environment variables on your cloud provider). **Never commit secret keys or credentials.**
+Create `backend/.env` from `backend/.env.example` for local FastAPI development, or create a root `.env` from `.env.example` for Docker Compose. Set secrets in your hosting provider for deployment. **Never commit secret keys or credentials.**
 
 ### Backend `.env.example` Template
 ```env
 # Server Configuration
 PORT=8000
 HOST=0.0.0.0
-ENV=production
-CORS_ORIGINS=https://your-frontend-domain.com,capacitor://localhost,http://localhost
+ENV=development
+CORS_ORIGINS=*
 
-# Database Configuration (PostgreSQL / Supabase)
-DATABASE_URL=postgresql://postgres.your-project-id:your-password@aws-0-region.pooler.supabase.com:6543/postgres
-SUPABASE_URL=https://your-supabase-project.supabase.co
-SUPABASE_ANON_KEY=your_supabase_anon_key_here
-SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key_here
+# Local JWT secret
+JWT_SECRET=replace-this-local-development-secret
 
-# Security & JWT Auth
-JWT_SECRET=your_jwt_secret_key_here
-
-# External APIs
-GEMINI_API_KEY=your_gemini_api_key_here
-OPENWEATHER_API_KEY=your_openweather_api_key_here
-NASA_POWER_BASE_URL=https://power.larc.nasa.gov/api/temporal/daily/point
-
-# IoT / MQTT
-MQTT_BROKER=broker.hivemq.com
-MQTT_PORT=1883
-SENSOR_MODE=simulation
+# Server-side AI (never put this key in a VITE_ variable)
+OPENAI_API_KEY=your_openai_api_key_here
+OPENAI_MODEL=gpt-4o-mini
+# Leave DATABASE_URL unset to use local SQLite.
 ```
 
-### Frontend `.env.production` Template
+### Frontend Supabase Build Variables
 ```env
-VITE_API_BASE_URL=https://climaxtwin-backend-8w3v.onrender.com/api
-VITE_SENSOR_POLL_INTERVAL=5000
+VITE_SUPABASE_URL=https://your-project-ref.supabase.co
+VITE_SUPABASE_ANON_KEY=your_supabase_anon_key_here
 ```
+
+For GitHub Actions, configure `SUPABASE_URL` and `SUPABASE_ANON_KEY` as repository **Variables**. These values are public in the browser bundle; never use the service-role key here.
 
 ---
 
@@ -156,6 +147,9 @@ VITE_SENSOR_POLL_INTERVAL=5000
 ```bash
 # Navigate to backend
 cd backend
+
+# Copy backend/.env.example to backend/.env and set OPENAI_API_KEY.
+# Leave DATABASE_URL unset to use the local SQLite database.
 
 # Install Python dependencies
 pip install -r requirements.txt
@@ -199,25 +193,21 @@ npx cap sync android
 
 ---
 
-## ☁️ Production Cloud Deployment
+## GitHub Pages + Supabase Deployment
 
-### Docker Deployment (Render / Railway / Fly.io / GCP Cloud Run)
-The backend includes a production [Dockerfile](file:///backend/Dockerfile) with health checks:
+1. In GitHub, open **Settings → Pages** and select **GitHub Actions** as the build source.
+2. Under **Settings → Secrets and variables → Actions → Variables**, add `SUPABASE_URL` and `SUPABASE_ANON_KEY` for the existing Supabase project.
+3. Add repository **Secrets** `SUPABASE_ACCESS_TOKEN` (a Supabase personal access token), `SUPABASE_PROJECT_REF` (the project reference), and `OPENAI_API_KEY`. Optional Edge Function secrets are `OPENWEATHER_API_KEY`, `SENSOR_INGEST_TOKEN`, `MOSDAC_USERNAME`, `MOSDAC_PASSWORD`, `BHOONIDHI_CLIENT_ID`, and `BHOONIDHI_API_KEY`.
+4. In Supabase **Authentication → URL Configuration**, set the Site URL and allowed redirect URL to the GitHub Pages site (`https://<owner>.github.io/<repository>/`). Keep email confirmation enabled before launch so unverified signups cannot claim legacy profiles.
+5. Push to `main`. The Pages workflow builds and publishes the frontend. Changes under `supabase/` deploy the Edge Function and run its health check.
 
-```bash
-# Build Docker image
-docker build -t climaxiwin-backend ./backend
+The service-role key is provided to Edge Functions by Supabase and is never bundled into the frontend. The workflow does not modify or recreate database tables.
 
-# Run container
-docker run -p 8000:8000 --env-file .env climaxiwin-backend
-```
+### Edge Function Migration Coverage
 
-### Render Deployment Steps
-1. Push repository to GitHub.
-2. Create a new **Web Service** on [Render.com](https://render.com) connected to your repository.
-3. Select **Docker** environment.
-4. Add environment variables (`DATABASE_URL`, `JWT_SECRET`, `GEMINI_API_KEY`, `OPENWEATHER_API_KEY`, `CORS_ORIGINS`).
-5. Deploy. The backend will serve on HTTPS with continuous health check monitoring at `/health`.
+The current Edge Function implements Supabase Auth, health checks, sensor and climate APIs, verification, NASA POWER reads/ingestion, weather, digital-twin summaries, statistical forecasts, chatbot/history, notifications, agronomy advisories, plot/history reads, CSV/JSON agriculture imports/exports, SoilGrids, and ISRO catalogue/observation/disaster/file reads. Remaining work includes live ISRO ingestion, ISRO PDF generation/download, PDF agriculture imports, and user administration. The forecast is a statistical Edge Function estimate, not the existing Python ML model; notification dismissal is currently runtime-only. The local FastAPI backend remains for development/tests, but GitHub Pages cannot run Python.
+
+Existing custom-password accounts are not automatically imported into Supabase Auth. Their database rows remain untouched, but users may need to reset their password or register through Supabase Auth. Confirm account migration policy before switching existing users to the new auth flow.
 
 ---
 

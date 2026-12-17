@@ -33,7 +33,7 @@ if not is_configured:
         # In production, do NOT silently pretend SQLite is the production database.
         logger.warning(
             "CRITICAL: Production DATABASE_URL is not configured or contains placeholder credentials. "
-            "Please set a valid PostgreSQL / Supabase connection string in your Render environment variables. "
+            "Set a valid PostgreSQL / Supabase connection string in the backend environment. "
             "Database persistence will run in unconfigured fallback mode."
         )
         db_status["engine"] = "unconfigured_ephemeral"
@@ -60,7 +60,7 @@ else:
     if not db_url.startswith("sqlite"):
         # Fast 5-second connection timeout prevents long startup hangs on unreachable databases
         connect_args["connect_timeout"] = 5
-        # Enforce SSL requirement for remote cloud databases (e.g. Supabase, Render Postgres)
+        # Enforce SSL requirement for remote cloud databases.
         if "localhost" not in db_url and "127.0.0.1" not in db_url and "sslmode" not in db_url:
             connect_args["sslmode"] = "require"
 

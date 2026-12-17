@@ -34,6 +34,7 @@ export const SoilCropHistorySection = ({ selectedPlotCode = 'ALL' }) => {
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [isExporting, setIsExporting] = useState(false);
 
   // Import Modal State
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -64,6 +65,18 @@ export const SoilCropHistorySection = ({ selectedPlotCode = 'ALL' }) => {
   useEffect(() => {
     fetchHistory();
   }, [plotFilter, sourceFilter]);
+
+  const handleExportCsv = async () => {
+    setIsExporting(true);
+    setError(null);
+    try {
+      await agricultureService.exportCsv({ plot_code: plotFilter, source: sourceFilter });
+    } catch (err) {
+      setError(err?.response?.data?.detail || err?.message || 'Failed to export agricultural history.');
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   // Handle CSV/PDF Preview
   const handleFileChange = (e) => {
@@ -150,13 +163,14 @@ export const SoilCropHistorySection = ({ selectedPlotCode = 'ALL' }) => {
             <span>📥</span> Import Dataset (CSV / PDF)
           </button>
 
-          <a
-            href={agricultureService.getExportCsvUrl({ plot_code: plotFilter, source: sourceFilter })}
-            download="climaxtwin_environmental_history.csv"
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={isExporting}
             className="text-xs px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-cyan-500/40 transition-all font-mono font-bold flex items-center gap-1.5"
           >
-            <span>📤</span> Export CSV
-          </a>
+            <span>📤</span> {isExporting ? 'Exporting...' : 'Export CSV'}
+          </button>
         </div>
       </div>
 

@@ -108,8 +108,8 @@ export const IsroSatellite = ({
 
       {/* Downward Telemetry Laser Pulse Beam */}
       {!isPerformanceMode && (
-        <group ref={laserRef} position={[0, -0.6, 0]}>
-          <Cylinder args={[0.025, 0.12, 2.8, 8]} position={[0, -1.4, 0]}>
+        <group position={[0, -0.6, 0]}>
+          <Cylinder ref={laserRef} args={[0.025, 0.12, 2.8, 8]} position={[0, -1.4, 0]}>
             <meshBasicMaterial
               color="#00f0ff"
               transparent

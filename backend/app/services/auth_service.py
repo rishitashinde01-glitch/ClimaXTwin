@@ -1,8 +1,8 @@
 import hashlib
 import datetime
-import jwt
 from typing import Dict, Any, Optional
 from fastapi import HTTPException, status
+from jose import jwt
 from app.database.database import SessionLocal
 from app.models.user import User
 from app.core.config import settings

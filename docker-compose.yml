@@ -10,6 +10,7 @@ services:
     ports:
       - "8000:8000"
     environment:
+      - ENV=${ENV:-development}
       - DATABASE_URL=${DATABASE_URL}
       - SUPABASE_URL=${SUPABASE_URL}
       - SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}
@@ -17,7 +18,8 @@ services:
       - SUPABASE_DB_URL=${SUPABASE_DB_URL}
       - JWT_SECRET=${JWT_SECRET}
       - CORS_ORIGINS=${CORS_ORIGINS:-*}
-      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o-mini}
       - OPENWEATHER_API_KEY=${OPENWEATHER_API_KEY}
       - NASA_POWER_BASE_URL=${NASA_POWER_BASE_URL}
       - SENSOR_MODE=${SENSOR_MODE:-simulation}

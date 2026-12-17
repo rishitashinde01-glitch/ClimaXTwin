@@ -1,11 +1,13 @@
 import os
+from pathlib import Path
+from pydantic import model_validator
 from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "ClimaXTwin"
     VERSION: str = "1.0.0"
     API_V1_STR: str = "/api"
-    ENV: str = os.getenv("ENV", "production")
+    ENV: str = os.getenv("ENV", "development")
     HOST: str = os.getenv("HOST", "0.0.0.0")
     PORT: int = int(os.getenv("PORT", "8000"))
 
@@ -22,11 +24,15 @@ class Settings(BaseSettings):
     )
 
     # Security
-    JWT_SECRET: str = os.getenv("JWT_SECRET", "super_secret_jwt_key_climaxiwin_prod")
+    JWT_SECRET: str = os.getenv(
+        "JWT_SECRET", "local-development-only-change-before-deploy"
+    )
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 1 day
 
     # External APIs
+    OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
+    OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
     OPENWEATHER_API_KEY: str = os.getenv("OPENWEATHER_API_KEY", "")
     NASA_POWER_BASE_URL: str = os.getenv("NASA_POWER_BASE_URL", "https://power.larc.nasa.gov/api/temporal/daily/point")
@@ -54,6 +60,20 @@ class Settings(BaseSettings):
 
     class Config:
         case_sensitive = True
+        env_file = str(Path(__file__).resolve().parents[2] / ".env")
+
+    @model_validator(mode="after")
+    def require_production_jwt_secret(self):
+        if self.ENV.lower() in ("production", "prod") and (
+            self.JWT_SECRET == "local-development-only-change-before-deploy"
+            or len(self.JWT_SECRET) < 32
+            or "your_" in self.JWT_SECRET.lower()
+            or "replace-" in self.JWT_SECRET.lower()
+        ):
+            raise ValueError(
+                "Set a unique JWT_SECRET of at least 32 characters in production."
+            )
+        return self
 
 settings = Settings()
 

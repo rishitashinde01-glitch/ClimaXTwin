@@ -1,27 +1,27 @@
 import axios from 'axios';
 
-// Default production backend URL (can be overriden via VITE_API_BASE_URL or local storage)
-export const DEFAULT_PRODUCTION_API_URL = 'https://climaxtwin-backend-8w3v.onrender.com/api';
+const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+const supabaseFunctionUrl = supabaseUrl ? `${supabaseUrl}/functions/v1/climatetwin-api` : '';
+const configuredApiUrl = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+const configuredProductionApiUrl = configuredApiUrl.includes('/functions/v1/climatetwin-api')
+  ? configuredApiUrl
+  : '';
+export const DEFAULT_PRODUCTION_API_URL = configuredProductionApiUrl || supabaseFunctionUrl;
 
 export const getInitialBaseUrl = () => {
   const customUrl = localStorage.getItem('climatetwin_api_url');
-  if (customUrl && customUrl.trim()) {
+  if (customUrl && customUrl.trim() && customUrl.includes('/functions/v1/climatetwin-api')) {
     const trimmed = customUrl.trim();
-    // Validate stored custom URL format
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
       return trimmed;
     }
   }
 
-  if (typeof window !== 'undefined' && window.CLIMAXTWIN_BACKEND_URL) {
-    return window.CLIMAXTWIN_BACKEND_URL;
+  if (configuredApiUrl && (configuredProductionApiUrl || !import.meta.env.PROD)) {
+    return configuredApiUrl;
   }
 
-  if (import.meta.env.VITE_API_BASE_URL) {
-    return import.meta.env.VITE_API_BASE_URL;
-  }
-
-  // In production builds or Capacitor mobile app, default to production URL
+  // In production builds or Capacitor mobile app, use the Supabase Edge Function.
   const isMobileApp = typeof window !== 'undefined' && (
     window.Capacitor ||
     window.location?.protocol === 'capacitor:' ||
@@ -29,7 +29,7 @@ export const getInitialBaseUrl = () => {
   );
 
   if (isMobileApp || import.meta.env.PROD) {
-    return DEFAULT_PRODUCTION_API_URL;
+    return supabaseFunctionUrl;
   }
 
   // Fallback for local development
@@ -38,9 +38,12 @@ export const getInitialBaseUrl = () => {
 
 const api = axios.create({
   baseURL: getInitialBaseUrl(),
-  timeout: 45000, // 45 second request timeout for Render backend cold-start wake-up tolerance
+  timeout: 45000,
   headers: {
     'Content-Type': 'application/json',
+    ...(import.meta.env.VITE_SUPABASE_ANON_KEY
+      ? { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY }
+      : {}),
   },
 });
 
@@ -94,7 +97,7 @@ api.interceptors.response.use(
 
     // Format error message for human presentation without masking server responses
     if (isTimeout) {
-      error.userFriendlyMessage = "ClimaXTwin server is waking up or taking longer to respond. Please try again in a moment.";
+      error.userFriendlyMessage = "ClimaXTwin is taking longer to respond. Please try again in a moment.";
     } else if (isNetworkError) {
       error.userFriendlyMessage = "Unable to connect to ClimaXTwin server. Please check your internet connection or server connection settings.";
     } else if (isServerError) {

@@ -10,7 +10,7 @@ def init_db():
     if is_prod and not is_configured:
         logger.warning(
             "Production database tables not initialized: DATABASE_URL is not configured or contains placeholder credentials. "
-            "Please configure a valid PostgreSQL connection string in your Render environment variables."
+            "Configure a valid PostgreSQL connection string in the backend environment."
         )
         db_status["connected"] = False
         return
@@ -28,7 +28,7 @@ def init_db():
         db_status["connected"] = False
         db_status["error"] = str(e)
         if is_prod and is_configured:
-            # Re-raise so Render deployment logs display the genuine database connection failure
+            # Surface production database failures to the process supervisor.
             raise e
 
 if __name__ == "__main__":

@@ -17,8 +17,6 @@ const PredictionCard = ({ title, value, detail, color }) => (
 const PredictionsPage = () => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [runningJob, setRunningJob] = useState(false);
-  const [jobStatus, setJobStatus] = useState(null);
   const [error, setError] = useState(null);
 
   const fetchPredictions = async () => {
@@ -28,7 +26,7 @@ const PredictionsPage = () => {
       const res = await predictionService.getPredictions();
       setData(res);
     } catch (err) {
-      setError(err?.message || 'Failed to fetch predictions from ML backend.');
+      setError(err?.response?.data?.detail || err?.userFriendlyMessage || err?.message || 'Failed to fetch climate estimate.');
     } finally {
       setLoading(false);
     }
@@ -38,20 +36,6 @@ const PredictionsPage = () => {
     fetchPredictions();
   }, []);
 
-  const handleRunJob = async () => {
-    setRunningJob(true);
-    setJobStatus(null);
-    try {
-      const res = await predictionService.runPredictions();
-      setJobStatus(`ML Job ${res.job_id} Completed: Risk Level ${res.risk_level}`);
-      await fetchPredictions();
-    } catch (err) {
-      setJobStatus('Failed to trigger ML inference job.');
-    } finally {
-      setRunningJob(false);
-    }
-  };
-
   const trajectory = data?.forecast_trajectory || [];
 
   return (
@@ -59,27 +43,21 @@ const PredictionsPage = () => {
       <div className="mb-8 mt-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-4xl font-bold text-slate-100 mb-2 tracking-tight">
-            AI Forecasting <span className="text-cyan-400">Core</span>
+            Climate <span className="text-cyan-400">Forecast Estimate</span>
           </h1>
           <p className="text-slate-400 font-light tracking-wide max-w-lg">
-            Advanced machine learning trajectory models based on current planetary telemetry.
+            Statistical estimate from recent sensor readings. It does not run the trained Python ML model.
           </p>
         </div>
 
         <button
-          onClick={handleRunJob}
-          disabled={runningJob}
+          onClick={fetchPredictions}
+          disabled={loading}
           className="bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-500 hover:to-cyan-500 text-slate-100 px-5 py-2.5 rounded-xl font-mono text-xs uppercase tracking-wider font-bold shadow-[0_0_15px_rgba(168,85,247,0.3)] transition-all disabled:opacity-50"
         >
-          {runningJob ? 'Running ML Inference...' : '⚡ Trigger ML Model Run'}
+          {loading ? 'Refreshing...' : 'Refresh Estimate'}
         </button>
       </div>
-
-      {jobStatus && (
-        <div className="bg-purple-500/10 border border-purple-500/30 text-purple-300 rounded-xl p-3 mb-6 font-mono text-xs">
-          ✅ {jobStatus}
-        </div>
-      )}
 
       {error && (
         <div className="bg-red-500/10 border border-red-500/30 text-red-400 rounded-xl p-4 mb-6 font-mono text-xs">
@@ -91,7 +69,7 @@ const PredictionsPage = () => {
       {data && (
         <div className="glass-panel rounded-2xl p-4 mb-6 border border-purple-500/20 flex flex-wrap justify-between items-center text-xs font-mono text-slate-300 gap-3">
           <div>
-            <span className="text-slate-500 uppercase">Model Used:</span>{' '}
+            <span className="text-slate-500 uppercase">Method:</span>{' '}
             <span className="text-cyan-400 font-bold">{data.model_used}</span>
           </div>
           <div>
@@ -112,27 +90,27 @@ const PredictionsPage = () => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         <PredictionCard
           title="Peak Temp Forecast"
-          value={data?.peak_temp_forecast ? `${data.peak_temp_forecast}°C` : '31.5°C'}
-          detail={`Confidence: ${Math.round((data?.confidence_score || 0.9) * 100)}%`}
+          value={data?.peak_temp_forecast != null ? `${data.peak_temp_forecast}°C` : '—'}
+          detail={data ? `Confidence: ${Math.round(data.confidence_score * 100)}%` : 'No estimate available'}
           color="orange"
         />
         <PredictionCard
           title="Precipitation Probability"
-          value={data?.precipitation_probability ? `${data.precipitation_probability}%` : '25%'}
+          value={data?.precipitation_probability != null ? `${data.precipitation_probability}%` : '—'}
           detail="Expected horizon: 24h"
           color="blue"
         />
         <PredictionCard
           title="Extreme Event Risk"
-          value={data?.risk_level || 'LOW'}
-          detail={`Anomaly prob: ${Math.round((data?.anomaly_probability || 0.05) * 100)}%`}
+          value={data?.risk_level || '—'}
+          detail={data ? `Anomaly probability: ${Math.round(data.anomaly_probability * 100)}%` : 'No estimate available'}
           color={data?.risk_level === 'CRITICAL' ? 'red' : 'cyan'}
         />
       </div>
 
       <div className="glass-panel rounded-2xl p-8 mb-8 relative">
         <h2 className="text-lg font-mono text-cyan-400 uppercase tracking-widest mb-6">
-          48-Hour Forecast Trajectory Analysis
+          48-Hour Statistical Estimate Trajectory
         </h2>
         {loading ? (
           <div className="text-cyan-500 font-mono tracking-widest animate-pulse py-12 text-center">

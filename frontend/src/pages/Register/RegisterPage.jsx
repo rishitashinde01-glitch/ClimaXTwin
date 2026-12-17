@@ -13,6 +13,7 @@ const RegisterPage = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [error, setError] = useState(null);
+  const [notice, setNotice] = useState(null);
   const [loading, setLoading] = useState(false);
 
   // Backend URL Config state (Optional Developer override)
@@ -43,6 +44,7 @@ const RegisterPage = () => {
   const handleRegister = async (e) => {
     e.preventDefault();
     setError(null);
+    setNotice(null);
 
     const trimmedEmail = email.trim();
     const trimmedFullName = fullName.trim();
@@ -69,7 +71,11 @@ const RegisterPage = () => {
 
     setLoading(true);
     try {
-      await authService.register(trimmedEmail, password, trimmedFullName);
+      const result = await authService.register(trimmedEmail, password, trimmedFullName);
+      if (!result?.access_token) {
+        setNotice(result?.message || 'Check your email to confirm your account, then sign in.');
+        return;
+      }
       if (refreshAuth) await refreshAuth();
       navigate('/dashboard');
     } catch (err) {
@@ -92,6 +98,11 @@ const RegisterPage = () => {
         <h2 className="text-xl sm:text-2xl font-bold text-emerald-400 mb-6 text-center tracking-wider text-glow-emerald">
           Create ClimaXTwin Account
         </h2>
+        {notice && (
+          <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 rounded-lg px-4 py-2.5 mb-4 text-xs sm:text-sm font-mono">
+            {notice}
+          </div>
+        )}
         {error && (
           <div className="bg-red-500/10 border border-red-500/30 text-red-400 rounded-lg px-4 py-2.5 mb-4 text-xs sm:text-sm font-mono flex items-center gap-2">
             <span>⚠️</span> {error}

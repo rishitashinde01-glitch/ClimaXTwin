@@ -12,7 +12,7 @@ export const AlertsPage = () => {
     setLoading(true);
     notificationService.getNotifications()
       .then(setAlerts)
-      .catch(err => setError(err?.message || 'Failed to connect to notification API'))
+      .catch(err => setError(err?.response?.data?.detail || err?.userFriendlyMessage || err?.message || 'Failed to connect to notification API'))
       .finally(() => setLoading(false));
   };
 
@@ -21,20 +21,22 @@ export const AlertsPage = () => {
   }, []);
 
   const handleMarkRead = async (id) => {
+    setError(null);
     try {
       await notificationService.markAsRead(id);
       setAlerts((prev) => prev.map((a) => a.id === id ? { ...a, is_read: true } : a));
-    } catch (e) {
-      setAlerts((prev) => prev.map((a) => a.id === id ? { ...a, is_read: true } : a));
+    } catch (err) {
+      setError(err?.response?.data?.detail || err?.userFriendlyMessage || err?.message || 'Failed to mark notification as read.');
     }
   };
 
   const handleDismiss = async (id) => {
+    setError(null);
     try {
       await notificationService.dismiss(id);
       setAlerts((prev) => prev.filter((a) => a.id !== id));
-    } catch (e) {
-      setAlerts((prev) => prev.filter((a) => a.id !== id));
+    } catch (err) {
+      setError(err?.response?.data?.detail || err?.userFriendlyMessage || err?.message || 'Failed to dismiss notification.');
     }
   };
 

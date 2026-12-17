@@ -47,10 +47,17 @@ export const agricultureService = {
     return response.data;
   },
 
-  getExportCsvUrl(params = {}) {
-    const base = api.defaults.baseURL || '/api';
-    const qs = new URLSearchParams(params).toString();
-    return `${base}/agriculture/export/csv${qs ? '?' + qs : ''}`;
+  async exportCsv(params = {}) {
+    const response = await api.get('/agriculture/export/csv', {
+      params,
+      responseType: 'blob'
+    });
+    const url = URL.createObjectURL(response.data);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'climaxtwin_environmental_history.csv';
+    link.click();
+    URL.revokeObjectURL(url);
   }
 };
 

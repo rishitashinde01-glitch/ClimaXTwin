@@ -32,7 +32,7 @@ const ChatbotPage = () => {
     } catch (err) {
       setMessages(prev => [...prev, { 
         id: Date.now(), 
-        text: "Unable to reach ClimaXTwin AI Assistant backend. Please check FastAPI server.", 
+        text: err.userFriendlyMessage || "Unable to reach ClimaXTwin AI Assistant backend. Please check FastAPI server.",
         sender: 'bot' 
       }]);
     } finally {

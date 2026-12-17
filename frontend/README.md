@@ -7,7 +7,7 @@ React + Vite SPA web application powering the ClimaXTwin Digital Twin Dashboard.
 - **Supabase Authentication**: Integrated Auth Client (`supabaseClient.js`).
 - **Interactive Visualizations**: Recharts analytics, Leaflet interactive GIS mapping.
 - **3D Spatial Digital Twin**: Interactive microclimate node visualization page.
-- **AI Chatbot Interface**: Conversational window with Gemini AI backend.
+- **AI Chatbot Interface**: Conversational window with the server-side OpenAI backend.
 
 ## Local Setup
 ```bash

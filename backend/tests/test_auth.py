@@ -3,6 +3,8 @@ import urllib.request
 import urllib.error
 import json
 import ssl
+import os
+import pytest
 from fastapi.testclient import TestClient
 from app.main import app
 from app.database.init_db import init_db
@@ -222,70 +224,18 @@ def test_9_protected_endpoints_deny_unauthenticated_and_allow_authenticated():
     assert data["email"] == test_email
 
 def test_10_deployed_backend_live_verification():
-    """10. Verify registration, login, and duplicate rejection against the deployed backend on Render."""
+    """Optionally verify the public Supabase Edge Function health endpoint."""
+    base_url = os.getenv("CLIMATEXTWIN_API_URL", "").rstrip("/")
+    anon_key = os.getenv("CLIMATEXTWIN_SUPABASE_ANON_KEY", "")
+    if not base_url or not anon_key:
+        pytest.skip("Set CLIMATEXTWIN_API_URL and CLIMATEXTWIN_SUPABASE_ANON_KEY for a live Supabase smoke check.")
+
     ctx = ssl.create_default_context()
-    base_url = "https://climaxtwin-backend-8w3v.onrender.com/api"
-
-    # Health check to ensure deployed service is awake
-    try:
-        health_req = urllib.request.Request(
-            f"{base_url}/health",
-            headers={"User-Agent": "Mozilla/5.0"}
-        )
-        with urllib.request.urlopen(health_req, timeout=30, context=ctx) as h_resp:
-            assert h_resp.status == 200
-    except Exception as e:
-        # If Render is cold or network unavailable in this environment, pass gracefully
-        return
-
-    uid = str(uuid.uuid4())[:8]
-    test_email = f"live_verify_{uid}@climaxtwin.org"
-    password = "LiveProductionPassword2026!"
-    name = f"Live Operator {uid}"
-
-    # 1. Register on deployed backend
-    reg_req = urllib.request.Request(
-        f"{base_url}/auth/register",
-        data=json.dumps({"email": test_email, "password": password, "full_name": name}).encode('utf-8'),
-        headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
+    health_req = urllib.request.Request(
+        f"{base_url}/health",
+        headers={"User-Agent": "Mozilla/5.0", "apikey": anon_key}
     )
-    with urllib.request.urlopen(reg_req, timeout=30, context=ctx) as resp:
-        assert resp.status in (200, 201)
-        res_data = json.loads(resp.read().decode('utf-8'))
-        assert "access_token" in res_data
-        token = res_data["access_token"]
-
-    # 2. Login on deployed backend
-    login_req = urllib.request.Request(
-        f"{base_url}/auth/login",
-        data=json.dumps({"email": test_email, "password": password}).encode('utf-8'),
-        headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
-    )
-    with urllib.request.urlopen(login_req, timeout=30, context=ctx) as resp:
-        assert resp.status == 200
-        l_data = json.loads(resp.read().decode('utf-8'))
-        assert "access_token" in l_data
-
-    # 3. Duplicate rejection on deployed backend
-    dup_req = urllib.request.Request(
-        f"{base_url}/auth/register",
-        data=json.dumps({"email": test_email, "password": password, "full_name": name}).encode('utf-8'),
-        headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
-    )
-    try:
-        with urllib.request.urlopen(dup_req, timeout=30, context=ctx):
-            assert False, "Duplicate registration should have returned HTTP 400"
-    except urllib.error.HTTPError as e:
-        assert e.code == 400
-
-    # 4. Wrong password rejection on deployed backend
-    wrong_req = urllib.request.Request(
-        f"{base_url}/auth/login",
-        data=json.dumps({"email": test_email, "password": "WrongPassword999!"}).encode('utf-8'),
-        headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
-    )
-    try:
-        with urllib.request.urlopen(wrong_req, timeout=30, context=ctx):
-            assert False, "Wrong password should have returned HTTP 401"
-    except urllib.error.HTTPError as e:
-        assert e.code == 401
+    with urllib.request.urlopen(health_req, timeout=30, context=ctx) as response:
+        assert response.status == 200
+        payload = json.loads(response.read().decode("utf-8"))
+        assert payload.get("status") == "healthy"

@@ -39,9 +39,35 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      - name: Validate Supabase frontend configuration
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+        run: |
+          test -n "$SUPABASE_URL" || (echo "Repository variable SUPABASE_URL is required" && exit 1)
+          test -n "$SUPABASE_ANON_KEY" || (echo "Repository variable SUPABASE_ANON_KEY is required" && exit 1)
+          case "$SUPABASE_URL" in
+            https://*.supabase.co) ;;
+            *) echo "SUPABASE_URL must be the URL of the existing Supabase project" && exit 1 ;;
+          esac
+          case "$SUPABASE_URL" in
+            *your-project*|*placeholder*|*example*) echo "SUPABASE_URL must not contain a placeholder" && exit 1 ;;
+          esac
+          case "$SUPABASE_ANON_KEY" in
+            *your_supabase*|*placeholder*|*example*) echo "SUPABASE_ANON_KEY must not contain a placeholder" && exit 1 ;;
+          esac
+
       - name: Build ClimateX Frontend
         working-directory: frontend
+        env:
+          VITE_BASE_PATH: /${{ github.event.repository.name }}/
+          VITE_API_BASE_URL: ${{ vars.SUPABASE_URL }}/functions/v1/climatetwin-api
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
         run: npm run build
+
+      - name: Add GitHub Pages SPA fallback
+        run: cp frontend/dist/index.html frontend/dist/404.html
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
